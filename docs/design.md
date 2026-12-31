@@ -2,7 +2,7 @@
 
 **Intent:** share one Android phone's internet (including its VPN) with nearby devices, without root and without editing proxy settings where possible.
 
-**Approved UI:** `design/v4.html` (white by default; Light, Dark, System).
+**UI:** `design/v5.html` matches the app (white by default; Light, Dark, System).
 
 **Decided:** Kotlin + Jetpack Compose. Wi-Fi Direct between devices, no server of our own.
 - Sharing phone: Wi-Fi Direct group plus proxy.
@@ -11,9 +11,9 @@
 
 **Approaches:** (1) manual proxy only: simplest, but every device needs settings and some apps ignore it. (2) Adds VPN mode in our app: no settings, more networking work. Chosen: 2, built after 1. Flutter and KMP were rejected because the hard parts are Android APIs.
 
-**Unproven:** that shared traffic goes through the phone's VPN. Test this first.
+**Unproven:** that shared traffic goes through the phone's VPN.
 
-**Status:** screens only, with sample data. No networking, camera or VPN mode yet.
+**Status:** version 0.2 works between two phones. See `../README.md`.
 
 ## Code layout (clean architecture)
 - `domain/`: plain models and repository interfaces. No Android imports.
