@@ -1,5 +1,9 @@
 package app.netshareplus.presentation.screens.components
 
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,10 +34,10 @@ import androidx.compose.ui.unit.sp
 fun FrostCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) { Column(Modifier.padding(18.dp), content = content) }
+    ) { Column(Modifier.padding(14.dp), content = content) }
 }
 
 @Composable
@@ -45,7 +49,7 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().clip(CircleShape).background(colors.surfaceContainer)
-            .border(1.dp, colors.outlineVariant, CircleShape).padding(5.dp),
+            .border(1.dp, colors.outlineVariant, CircleShape).padding(3.dp),
         Arrangement.spacedBy(4.dp),
     ) {
         options.forEachIndexed { i, label ->
@@ -53,9 +57,9 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
                 label,
                 Modifier.weight(1f).clip(CircleShape)
                     .background(if (i == selected) colors.primary else Color.Transparent)
-                    .clickable { onSelect(i) }.padding(vertical = 11.dp),
+                    .clickable { onSelect(i) }.padding(vertical = 7.dp),
                 color = if (i == selected) colors.onPrimary else colors.onSurfaceVariant,
-                fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                fontWeight = FontWeight.Bold, fontSize = 12.sp,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
@@ -74,3 +78,40 @@ fun WideButton(text: String, onClick: () -> Unit) {
     ) { Text(text, Modifier.padding(vertical = 6.dp), fontWeight = FontWeight.Bold) }
 }
 
+
+/** A small, rounded, filled text field that matches the cards. */
+@Composable
+fun SoftField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    prefix: String? = null,
+    error: String? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    val style = TextStyle(color = colors.onSurface, fontSize = 14.sp)
+    Column(modifier.fillMaxWidth()) {
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = style,
+            cursorBrush = SolidColor(colors.primary),
+            decorationBox = { field ->
+                val fill = if (error != null) colors.error else colors.primary
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(fill.copy(alpha = 0.08f))
+                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                ) {
+                    prefix?.let { Text(it, style = style, color = colors.onSurfaceVariant) }
+                    Box(Modifier.weight(1f)) {
+                        if (value.isEmpty()) Text(placeholder, style = style, color = colors.onSurfaceVariant)
+                        field()
+                    }
+                }
+            },
+        )
+        error?.let { Text(it, Modifier.padding(start = 14.dp, top = 2.dp), color = colors.error, fontSize = 11.sp) }
+    }
+}

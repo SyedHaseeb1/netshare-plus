@@ -1,5 +1,6 @@
 package app.netshareplus.data
 
+import app.netshareplus.domain.model.CustomHotspot
 import app.netshareplus.domain.model.Palette
 import android.content.Context
 import app.netshareplus.domain.model.Option
@@ -25,6 +26,16 @@ class PrefsSettingsRepository(context: Context) : SettingsRepository {
         Option.entries.filter { prefs.getBoolean(it.name, it.default) }.toSet(),
     )
     override val options = _options.asStateFlow()
+
+    private val _customHotspot = MutableStateFlow(
+        CustomHotspot(prefs.getString("hotspot_name", "").orEmpty(), prefs.getString("hotspot_password", "").orEmpty()),
+    )
+    override val customHotspot = _customHotspot.asStateFlow()
+
+    override fun setCustomHotspot(value: CustomHotspot) {
+        prefs.edit().putString("hotspot_name", value.name).putString("hotspot_password", value.password).apply()
+        _customHotspot.value = value
+    }
 
     override fun setThemeMode(mode: ThemeMode) {
         prefs.edit().putString("theme", mode.name).apply()

@@ -182,14 +182,15 @@ class AndroidSharingRepository(
         return address.inSubnet(current.gateway, current.prefixLength)
     }
 
-    /** Name and password are made once and reused, so devices can rejoin. */
+    /** The chosen name and password, or ones made once and reused, so devices can rejoin. */
     private fun directHotspot(): Hotspot {
         val prefs = context.getSharedPreferences("hotspot", Context.MODE_PRIVATE)
         fun saved(key: String, make: () -> String) =
             prefs.getString(key, null) ?: make().also { prefs.edit().putString(key, it).apply() }
         val ssid = saved("ssid") { "DIRECT-ns-" + random(4) }
         val password = saved("password") { random(10) }
-        return Hotspot(ssid, password, DIRECT_HOST, PORT)
+        val custom = settings.customHotspot.value
+        return Hotspot(custom.ssidOr(ssid), custom.passwordOr(password), DIRECT_HOST, PORT)
     }
 
     private fun random(length: Int): String {

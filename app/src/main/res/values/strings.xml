@@ -97,6 +97,13 @@
     <string name="notification_paused">Hotspot stopped · starting again</string>
     <string name="temporary_name">New code each time while Wi-Fi is off</string>
     <string name="qr_hint">In NetShare+ choose \"Get internet\", then scan</string>
+    <string name="hotspot_title">Hotspot</string>
+    <string name="hotspot_name">YourName</string>
+    <string name="hotspot_name_error">Use letters, numbers, spaces, - or _</string>
+    <string name="hotspot_password">Password</string>
+    <string name="hotspot_password_error">At least 8 characters, English only</string>
+    <string name="hotspot_hint">Blank = automatic. Wi-Fi on only.</string>
+    <string name="save">Save</string>
     <plurals name="devices_active">
         <item quantity="one">%1$d device connected</item>
         <item quantity="other">%1$d devices connected</item>

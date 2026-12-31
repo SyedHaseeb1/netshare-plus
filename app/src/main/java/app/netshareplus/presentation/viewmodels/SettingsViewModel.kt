@@ -1,5 +1,6 @@
 package app.netshareplus.presentation.viewmodels
 
+import app.netshareplus.domain.model.CustomHotspot
 import app.netshareplus.domain.model.Palette
 import androidx.lifecycle.ViewModel
 import app.netshareplus.domain.model.Option
@@ -10,6 +11,9 @@ class SettingsViewModel(private val settings: SettingsRepository) : ViewModel() 
     val themeMode = settings.themeMode
     val palette = settings.palette
     val options = settings.options
+    val customHotspot = settings.customHotspot
+
+    fun setCustomHotspot(value: CustomHotspot) = settings.setCustomHotspot(value)
 
     fun setThemeMode(mode: ThemeMode) = settings.setThemeMode(mode)
 

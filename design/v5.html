@@ -31,14 +31,14 @@ svg.i{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke
 main{flex:1;overflow-y:auto;scrollbar-width:none;padding:30px 18px 14px;display:flex;flex-direction:column;gap:12px}
 main>*,section>*,section .pane>*{flex:none}
 header{display:flex;justify-content:space-between;align-items:center}
-h1{font-size:22px}h2{font-size:30px}
+h1{font-size:22px}h2{font-size:30px}#s-settings h2{font-size:22px}#s-settings .seg{padding:3px}#s-settings .seg button{padding:7px 4px;font-size:12px}
 #chip{font-size:13px;font-weight:600;color:var(--a)}
 #chip.warn,.warn{color:#9a6700}
 section,.pane{display:flex;flex-direction:column;gap:12px}
 .seg{display:flex;gap:4px;padding:5px;border-radius:40px;background:var(--surface);border:1px solid var(--edge)}
 .seg button{flex:1;padding:11px 4px;border-radius:30px;font-size:13px;font-weight:700;color:var(--muted)}
 .seg button.sel{background:var(--a);color:var(--on)}
-.card{background:color-mix(in srgb,var(--surface) 72%,transparent);border:1px solid var(--edge);border-radius:28px;padding:18px}
+.card{background:color-mix(in srgb,var(--surface) 72%,transparent);border:1px solid var(--edge);border-radius:22px;padding:14px}
 small{display:block;font-size:13px;color:var(--muted);line-height:1.45}
 .center{text-align:center}
 .title{font-size:24px;font-weight:700;display:block}
@@ -74,6 +74,11 @@ small{display:block;font-size:13px;color:var(--muted);line-height:1.45}
 .switch::after{content:"";position:absolute;top:6px;left:6px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:.2s}
 .switch.sel{background:var(--a);border-color:var(--a)}
 .switch.sel::after{top:2px;left:22px;width:24px;height:24px;background:var(--on)}
+
+.save{padding:9px 22px;border-radius:30px;background:var(--a);color:var(--on);font-weight:700;font-size:14px}
+.field{display:block;margin:8px 0;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--a) 8%,transparent);font-size:12px;color:var(--muted)}
+.field span{display:flex;font-size:14px;line-height:20px}
+.field input{flex:1;min-width:0;border:0;background:none;outline:0;font:inherit;color:var(--text)}
 
 nav{display:flex;justify-content:space-around;padding:12px 0 16px;background:var(--surface)}
 nav button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted);width:90px}
@@ -170,6 +175,12 @@ nav button.sel span{background:var(--box)}
     <div class="seg" id="theme"><button data-v="light">Light</button><button data-v="dark">Dark</button><button data-v="system">System</button></div>
     <strong style="display:block;margin:16px 0 10px">Colour</strong>
     <div class="seg" id="colour"><button data-v="violet">Violet</button><button data-v="">Emerald</button><button data-v="gold">Gold</button></div>
+   </div>
+   <div class="card">
+    <strong>Hotspot</strong>
+    <label class="field"><span>DIRECT-ns-<input maxlength="22" placeholder="YourName" aria-label="Network name"></span></label>
+    <label class="field"><span><input maxlength="63" placeholder="Password" aria-label="Password"></span></label>
+    <div class="row"><small>Blank = automatic. Wi-Fi on only.</small><button class="save">Save</button></div>
    </div>
    <div class="card">
     <div class="row" style="padding:8px 0"><div><strong>Prefer 5 GHz</strong><small>Faster, on supported phones</small></div><button class="switch sel" aria-label="Prefer 5 GHz"></button></div>

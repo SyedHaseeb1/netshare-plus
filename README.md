@@ -8,19 +8,20 @@ Share one Android phone's internet with other devices. No root, no server. A sec
 
 From the app (Xiaomi, Android 12):
 
-| Ready | Sharing | Get internet |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/ready.png" width="240" alt="Ready to share"> | <img src="docs/screenshots/sharing.png" width="240" alt="Sharing, internet is working"> | <img src="docs/screenshots/get-internet.png" width="240" alt="Scan to connect"> |
+| Ready | Sharing | Get internet | Settings |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/ready.png" width="200" alt="Ready to share"> | <img src="docs/screenshots/sharing.png" width="200" alt="Sharing, internet is working"> | <img src="docs/screenshots/get-internet.png" width="200" alt="Scan to connect"> | <img src="docs/screenshots/settings.png" width="200" alt="Settings"> |
 
 Design previews, rendered from [`design/v5.html`](design/v5.html) with sample data:
 
-| Connect a device | Connected (dark) | Devices | Settings |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/design-qr.png" width="200" alt="QR code sheet"> | <img src="docs/screenshots/design-connected-dark.png" width="200" alt="Connected, dark theme"> | <img src="docs/screenshots/design-devices.png" width="200" alt="Device list"> | <img src="docs/screenshots/design-settings.png" width="200" alt="Settings"> |
+| Connect a device | Connected (dark) | Devices |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/design-qr.png" width="200" alt="QR code sheet"> | <img src="docs/screenshots/design-connected-dark.png" width="200" alt="Connected, dark theme"> | <img src="docs/screenshots/design-devices.png" width="200" alt="Device list"> |
 
 ## Features
 
 - **Share internet** over your own Wi-Fi network, from Wi-Fi or mobile data
+- **Your own network name and password** (Settings, used while Wi-Fi is on)
 - **QR connect:** the other phone joins and turns on VPN mode by itself
 - **Other devices** (laptop, TV) can join by hand and set a proxy
 - **Live view:** speeds, session peaks, a traffic graph and the session total
