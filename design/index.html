@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NetShare+ design prototype</title>
+<style>
+/* Material 3 colour roles. Each palette overrides them for dark and light. */
+body{--bg:#0f0e17;--card:#1a1926;--card2:#242235;--text:#ece9f6;--muted:#a19db8;--line:#34314a;
+ --primary:#b4a5ff;--on-primary:#1e1154;--container:#35297a;--on-container:#e6deff;--accent:#5eead4;--warn:#f6c66a;--err:#ff8f9b}
+body.light{--bg:#f7f5fd;--card:#fff;--card2:#efecf9;--text:#1b1928;--muted:#615d75;--line:#ddd8ee;
+ --primary:#5b45d6;--on-primary:#fff;--container:#e6deff;--on-container:#1e1154;--accent:#0d9488;--warn:#9a6700;--err:#c0293d}
+body.emerald{--bg:#0a1210;--card:#121d1a;--card2:#1b2a25;--line:#2b3f38;--primary:#5fdcae;--on-primary:#00382a;--container:#0f4c3a;--on-container:#b8f5dc;--accent:#e7c67a}
+body.emerald.light{--bg:#f4faf7;--card:#fff;--card2:#e7f3ed;--line:#cfe3d9;--primary:#0b7a59;--on-primary:#fff;--container:#c5f0dd;--on-container:#002117;--accent:#8a6a14}
+body.gold{--bg:#0d1017;--card:#161b26;--card2:#202736;--line:#313a4f;--primary:#e9c675;--on-primary:#3b2a00;--container:#56420c;--on-container:#ffe7ae;--accent:#8ab4ff}
+body.gold.light{--bg:#faf8f3;--card:#fff;--card2:#f2ede0;--line:#e4dcc6;--primary:#7a5b00;--on-primary:#fff;--container:#ffe7ae;--on-container:#261a00;--accent:#2457b5}
+
+*{box-sizing:border-box;margin:0;padding:0;font-family:Roboto,"Google Sans",Inter,system-ui,sans-serif}
+body{background:#05050a;color:var(--text);min-height:100vh;display:flex;flex-wrap:wrap;gap:32px;align-items:center;justify-content:center;padding:24px}
+body.light{background:#e4e2ec}
+button,input{font:inherit;color:inherit;border:0;background:none}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+.panel{display:flex;flex-direction:column;gap:10px;width:190px}
+.panel h4{color:var(--muted);font-size:12px;font-weight:600;margin-top:8px}
+.panel button{padding:9px 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);text-align:left;font-size:14px}
+.panel button.sel{background:var(--container);color:var(--on-container);border-color:transparent}
+
+.phone{width:392px;height:800px;background:var(--bg);border-radius:44px;border:9px solid #23232b;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px #0008}
+header{display:flex;justify-content:space-between;align-items:center;padding:22px 20px 10px}
+header h1{font-size:22px;font-weight:600}
+header h1 b{color:var(--primary)}
+.chip{font-size:12px;padding:6px 12px;border-radius:16px;border:1px solid var(--line);display:flex;gap:6px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.chip.off .dot{background:var(--warn)}
+
+main{flex:1;overflow-y:auto;padding:6px 16px 20px}
+section{display:none;flex-direction:column;gap:12px}
+section.show{display:flex}
+.card{background:var(--card);border-radius:20px;padding:16px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.row+.row{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+small{color:var(--muted);font-size:12px;display:block;line-height:1.5}
+.val{font-size:16px;font-weight:500}
+.tonal{background:var(--container);color:var(--on-container);border-radius:18px;padding:7px 14px;font-size:13px;font-weight:500}
+
+.hero{display:flex;flex-direction:column;align-items:center;gap:14px;padding:32px 0 10px}
+.power{width:168px;height:168px;border-radius:50%;background:var(--card2);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;transition:.3s}
+.power svg{width:58px;height:58px}
+.on .power{background:var(--primary);color:var(--on-primary);border-color:transparent;box-shadow:0 0 0 14px color-mix(in srgb,var(--primary) 18%,transparent),0 0 0 30px color-mix(in srgb,var(--primary) 8%,transparent)}
+.hero .val{font-size:20px;margin-top:26px}
+.onlyOn,.on .onlyOff{display:none}
+.on .onlyOn{display:block}
+.on div.onlyOn.row,.on .stats.onlyOn{display:flex}
+.stats{gap:12px}
+.stats .card{flex:1}
+.stats .val{font-size:22px}
+
+.avatar{width:40px;height:40px;border-radius:14px;background:var(--card2);display:flex;align-items:center;justify-content:center;color:var(--primary);flex:none}
+.grow{flex:1}
+ol{list-style:none;counter-reset:s}
+ol li{counter-increment:s;display:flex;gap:12px;padding:10px 0;font-size:14px;line-height:1.5}
+ol li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--container);color:var(--on-container);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+
+.switch{width:52px;height:32px;border-radius:16px;background:var(--card2);border:2px solid var(--line);position:relative;flex:none}
+.switch::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:var(--muted);top:5px;left:5px;transition:.2s}
+.switch.sel{background:var(--primary);border-color:var(--primary)}
+.switch.sel::after{width:24px;height:24px;top:2px;left:22px;background:var(--on-primary)}
+
+nav{display:flex;background:var(--card);padding:10px 0 14px}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+nav svg{width:56px;height:30px;padding:4px 17px;border-radius:16px}
+nav button.sel{color:var(--text);font-weight:600}
+nav button.sel svg{background:var(--container);color:var(--on-container)}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+ <symbol id="power" viewBox="0 0 24 24"><path d="M12 3v9M6.5 7a8 8 0 1 0 11 0"/></symbol>
+ <symbol id="home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
+ <symbol id="devices" viewBox="0 0 24 24"><path d="M4 16V6h13M2 19h10M15 10h6v10h-6z"/></symbol>
+ <symbol id="guide" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></symbol>
+ <symbol id="settings" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol>
+</svg>
+
+<div class="panel">
+ <h4>Palette</h4>
+ <button data-pal="" class="sel">Royal violet</button>
+ <button data-pal="emerald">Emerald and champagne</button>
+ <button data-pal="gold">Midnight gold</button>
+ <h4>Theme</h4>
+ <button id="mode">Switch light / dark</button>
+ <h4>Preview state</h4>
+ <button id="vpn">Toggle phone VPN</button>
+</div>
+
+<div class="phone">
+ <header><h1>NetShare<b>+</b></h1><span class="chip" id="chip"><i class="dot"></i><span>VPN on</span></span></header>
+ <main>
+  <section id="s-home" class="show">
+   <div class="hero">
+    <button class="power" id="startBtn" aria-label="Start or stop sharing"><svg><use href="#power"/></svg></button>
+    <div class="val"><span class="onlyOff">Tap to start sharing</span><span class="onlyOn">Sharing is on</span></div>
+    <small id="route">Connected devices will use your VPN</small>
+   </div>
+   <div class="stats row onlyOn">
+    <div class="card"><small>Download</small><div class="val">12.4 MB/s</div></div>
+    <div class="card"><small>Upload</small><div class="val">1.8 MB/s</div></div>
+   </div>
+   <div class="card">
+    <div class="row"><div><small>Network name</small><div class="val">DIRECT-NS-Plus</div></div><button class="tonal" data-copy="DIRECT-NS-Plus">Copy</button></div>
+    <div class="row"><div><small>Password</small><div class="val">k7m2-q9xd</div></div><button class="tonal" data-copy="k7m2-q9xd">Copy</button></div>
+    <div class="row onlyOn"><div><small>Proxy address and port</small><div class="val">192.168.49.1 : 8282</div></div><button class="tonal" data-copy="192.168.49.1:8282">Copy</button></div>
+   </div>
+  </section>
+
+  <section id="s-devices">
+   <div class="card onlyOff"><div class="val">No devices yet</div><small>Start sharing, then connect from your other device.</small></div>
+   <div class="card onlyOn">
+    <div class="row"><span class="avatar"><svg width="22" height="22"><use href="#devices"/></svg></span><div class="grow"><div class="val">192.168.49.23</div><small>1.2 GB used · active now</small></div><button class="tonal block">Block</button></div>
+    <div class="row"><span class="avatar"><svg width="22" height="22"><use href="#devices"/></svg></span><div class="grow"><div class="val">192.168.49.57</div><small>240 MB used · idle 4 min</small></div><button class="tonal block">Block</button></div>
+   </div>
+  </section>
+
+  <section id="s-guide">
+   <div class="card">
+    <div class="val">Connect another device</div>
+    <ol>
+     <li>Start sharing on this phone.</li>
+     <li>On the other device, join the Wi-Fi network DIRECT-NS-Plus.</li>
+     <li>Open that network's settings and set Proxy to Manual.</li>
+     <li>Enter host 192.168.49.1 and port 8282, then save.</li>
+    </ol>
+   </div>
+   <div class="card"><div class="val" style="color:var(--warn)">Good to know</div><small>Some apps ignore the proxy setting, so they may not connect or may not use the VPN.</small></div>
+  </section>
+
+  <section id="s-settings">
+   <div class="card">
+    <div class="row"><div><div class="val">Stop if VPN drops</div><small>Prevents traffic leaving without the VPN</small></div><button class="switch sel" aria-label="Stop if VPN drops"></button></div>
+    <div class="row"><div><div class="val">Prefer 5 GHz</div><small>Faster, on supported phones</small></div><button class="switch sel" aria-label="Prefer 5 GHz"></button></div>
+    <div class="row"><div><div class="val">Keep screen awake</div><small>While sharing</small></div><button class="switch" aria-label="Keep screen awake"></button></div>
+   </div>
+   <div class="card">
+    <div class="row"><div><small>Network name</small><div class="val">DIRECT-NS-Plus</div></div></div>
+    <div class="row"><div><small>Proxy port</small><div class="val">8282</div></div></div>
+   </div>
+  </section>
+ </main>
+ <nav>
+  <button data-go="home" class="sel"><svg><use href="#home"/></svg>Home</button>
+  <button data-go="devices"><svg><use href="#devices"/></svg>Devices</button>
+  <button data-go="guide"><svg><use href="#guide"/></svg>Guide</button>
+  <button data-go="settings"><svg><use href="#settings"/></svg>Settings</button>
+ </nav>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s), body=document.body;
+let vpn=true;
+function pick(list,el){$$(list).forEach(b=>b.classList.toggle('sel',b===el))}
+function paint(){
+  $('#chip').classList.toggle('off',!vpn);
+  $('#chip span').textContent=vpn?'VPN on':'VPN off';
+  $('#route').textContent=vpn?'Connected devices will use your VPN':'No VPN: devices will use your normal connection';
+}
+$$('[data-go]').forEach(b=>b.onclick=()=>{pick('[data-go]',b);$$('section').forEach(s=>s.classList.toggle('show',s.id==='s-'+b.dataset.go))});
+$$('[data-pal]').forEach(b=>b.onclick=()=>{pick('[data-pal]',b);body.classList.remove('emerald','gold');if(b.dataset.pal)body.classList.add(b.dataset.pal)});
+$('#mode').onclick=()=>body.classList.toggle('light');
+$('#vpn').onclick=()=>{vpn=!vpn;paint()};
+$("#startBtn").onclick=()=>body.classList.toggle('on');
+$$('.switch').forEach(b=>b.onclick=()=>b.classList.toggle('sel'));
+$$('.block').forEach(b=>b.onclick=()=>b.textContent=b.textContent==='Block'?'Unblock':'Block');
+$$('[data-copy]').forEach(b=>b.onclick=()=>{navigator.clipboard?.writeText(b.dataset.copy);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200)});
+
+// Deep link for previews, e.g. index.html#devices,on,gold,light
+for(const f of location.hash.slice(1).split(',')){
+  if(f==='on'||f==='light')body.classList.add(f);
+  else if(f) ($(`[data-go="${f}"]`)||$(`[data-pal="${f}"]`))?.click();
+}
+</script>
+</body>
+</html>

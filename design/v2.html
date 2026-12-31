@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NetShare+ design v2</title>
+<style>
+body{--bg:#0b0a14;--glass:#ffffff0d;--edge:#ffffff17;--solid:#171525;--text:#f3f1fb;--muted:#a5a1bd;
+ --a:#8b7cff;--b:#d174ff;--c:#4ee6d0;--ink:#100a33}
+body.emerald{--bg:#06100d;--solid:#0f1d18;--a:#2fd49a;--b:#8fe9a8;--c:#f0cd85;--ink:#00291c}
+body.gold{--bg:#0c0d12;--solid:#181a23;--a:#e3b65c;--b:#ffe0a3;--c:#8fb4ff;--ink:#2e2000}
+body.light{--bg:#f6f4fd;--glass:#ffffffc4;--edge:#1b163314;--solid:#fff;--text:#191626;--muted:#625e78}
+body.light.emerald{--bg:#f1f9f5}body.light.gold{--bg:#faf7f0}
+*{box-sizing:border-box;margin:0;padding:0;font-family:"Google Sans Flex","Google Sans",Roboto,Inter,system-ui,sans-serif}
+body{background:#030307;color:var(--text);min-height:100vh;display:flex;flex-wrap:wrap;gap:36px;align-items:center;justify-content:center;padding:24px}
+body.light{background:#dedbe9}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;transition:transform .35s cubic-bezier(.3,1.8,.5,1)}
+button:active{transform:scale(.94)}
+button:focus-visible{outline:2px solid var(--a);outline-offset:3px}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+.panel{display:flex;flex-direction:column;gap:10px;width:180px}
+.panel button{padding:10px 14px;border-radius:20px;background:var(--solid);border:1px solid var(--edge);text-align:left;font-size:14px}
+
+.phone{position:relative;width:392px;height:820px;border-radius:48px;border:9px solid #202028;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 40px 100px #000a;isolation:isolate}
+.aura{position:absolute;z-index:-1;border-radius:50%;filter:blur(70px);opacity:.2;transition:opacity .8s;animation:drift 12s ease-in-out infinite alternate}
+.aura.one{width:320px;height:320px;background:var(--a);top:-60px;left:-90px}
+.aura.two{width:280px;height:280px;background:var(--c);top:180px;right:-140px;animation-delay:-6s}
+.on .aura{opacity:.42}
+@keyframes drift{to{transform:translate(30px,40px) scale(1.15)}}
+
+header{display:flex;justify-content:space-between;align-items:center;padding:24px 22px 8px}
+h1{font-size:21px;font-weight:700;letter-spacing:-.4px}h1 b{color:var(--a)}
+h2{font-size:30px;font-weight:700;letter-spacing:-.8px;margin:6px 4px 2px}
+.pill{display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:30px;background:var(--glass);border:1px solid var(--edge);font-size:12px;font-weight:600}
+.pill svg{width:14px;height:14px;color:var(--c)}
+main{flex:1;overflow-y:auto;scrollbar-width:none;padding:8px 18px 100px}
+section{display:none;flex-direction:column;gap:12px}
+section.show{display:flex;animation:in .45s cubic-bezier(.2,1,.3,1)}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.card{background:var(--glass);border:1px solid var(--edge);border-radius:28px;padding:16px;backdrop-filter:blur(20px)}
+small{display:block;color:var(--muted);font-size:12.5px;line-height:1.5}
+.big{font-size:26px;font-weight:700;letter-spacing:-.6px}.big i{font-style:normal;font-size:13px;color:var(--muted);margin-left:4px}
+
+.stage{height:218px;display:flex;align-items:center;justify-content:center;position:relative}
+.ring{position:absolute;width:190px;height:190px;border:1px solid var(--edge);border-radius:50%}
+.on .ring{animation:pulse 3s ease-out infinite;border-color:var(--a)}
+.on .ring+.ring{animation-delay:1.5s}
+@keyframes pulse{0%{transform:scale(.75);opacity:.8}100%{transform:scale(1.25);opacity:0}}
+.orb{width:150px;height:150px;border-radius:50%;background:var(--solid);border:1px solid var(--edge);display:flex;align-items:center;justify-content:center;position:relative;transition:border-radius .6s,background .5s,transform .35s cubic-bezier(.3,1.8,.5,1);box-shadow:0 18px 50px #0004}
+.orb svg{width:52px;height:52px;stroke-width:2}
+.on .orb{background:linear-gradient(140deg,var(--a),var(--b));color:var(--ink);border-color:transparent;animation:morph 9s ease-in-out infinite;box-shadow:0 20px 70px color-mix(in srgb,var(--a) 55%,transparent)}
+@keyframes morph{0%,100%{border-radius:42% 58% 55% 45%/48% 44% 56% 52%}50%{border-radius:56% 44% 42% 58%/55% 58% 42% 45%}}
+.status{text-align:center;margin-top:-6px}
+.status strong{font-size:24px;letter-spacing:-.5px}
+.onText,.on .offText,.onlyOn{display:none}
+.on .onText{display:inline}.on .onlyOn{display:block}
+
+.route{display:flex;align-items:center;justify-content:space-between}
+.node{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--muted);width:58px}
+.node span{width:42px;height:42px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);display:flex;align-items:center;justify-content:center;color:var(--text)}
+.node svg{width:20px;height:20px}
+.on .node span{color:var(--c);border-color:color-mix(in srgb,var(--c) 45%,transparent)}
+.wire{flex:1;height:2px;margin-bottom:20px;background:var(--edge)}
+.on .wire{background:repeating-linear-gradient(90deg,var(--c) 0 6px,transparent 6px 12px);animation:flow .7s linear infinite}
+@keyframes flow{to{background-position:12px 0}}
+body.novpn .vpnNode{opacity:.3;text-decoration:line-through}
+
+.cta{width:100%;flex:none;padding:14px;border-radius:30px;background:var(--text);color:var(--bg);font-weight:700;font-size:15px;display:none;align-items:center;justify-content:center;gap:9px}
+.on .cta{display:flex}
+.cta svg{width:19px;height:19px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.chart{width:100%;height:44px;margin-top:6px;stroke-width:2.5}
+
+.dev{display:flex;align-items:center;gap:14px}
+.shape{width:52px;height:52px;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(140deg,var(--a),var(--b));color:var(--ink);border-radius:50% 50% 50% 14px}
+.shape.alt{border-radius:18px;background:linear-gradient(140deg,var(--c),var(--a))}
+.shape svg{width:24px;height:24px}
+.grow{flex:1;min-width:0}.grow strong{font-size:15px}
+.bar{height:6px;border-radius:4px;background:var(--edge);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--a);border-radius:4px}
+.tonal{padding:9px 15px;border-radius:20px;background:color-mix(in srgb,var(--a) 20%,transparent);font-size:13px;font-weight:600}
+
+.set{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0}
+.set+.set{border-top:1px solid var(--edge)}
+.switch{width:54px;height:32px;flex:none;border-radius:20px;background:var(--edge);position:relative}
+.switch::after{content:"";position:absolute;top:6px;left:6px;width:20px;height:20px;border-radius:50%;background:var(--muted);transition:all .35s cubic-bezier(.3,1.8,.5,1)}
+.switch.sel{background:var(--a)}.switch.sel::after{left:26px;top:4px;width:24px;height:24px;background:var(--ink)}
+
+nav{position:absolute;bottom:16px;left:22px;right:22px;display:flex;justify-content:space-between;padding:8px;border-radius:40px;background:color-mix(in srgb,var(--solid) 88%,transparent);border:1px solid var(--edge);backdrop-filter:blur(24px)}
+nav button{height:48px;min-width:56px;border-radius:30px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:13px;font-weight:700}
+nav button span{display:none}
+nav button.sel{background:var(--a);color:var(--ink);padding:0 20px}
+nav button.sel span{display:inline}
+nav svg{width:22px;height:22px}
+
+.scrim{position:absolute;inset:0;background:#0008;opacity:0;pointer-events:none;transition:.3s;z-index:2}
+.sheet{position:absolute;z-index:3;left:0;right:0;bottom:0;background:var(--solid);border-radius:36px 36px 0 0;padding:14px 22px 26px;transform:translateY(105%);visibility:hidden;transition:transform .5s cubic-bezier(.2,1.1,.3,1),visibility .5s}
+.sharing-sheet .scrim{opacity:1;pointer-events:auto}
+.sharing-sheet .sheet{transform:none;visibility:visible}
+.grab{width:40px;height:4px;border-radius:4px;background:var(--muted);margin:0 auto 14px;opacity:.5}
+.qr{width:196px;height:196px;margin:14px auto;padding:14px;border-radius:30px;background:#fff;color:#14112a;display:block}
+.sheet .set strong{font-size:16px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+ <symbol id="power" viewBox="0 0 24 24"><path d="M12 3v9M6.5 7a8 8 0 1 0 11 0"/></symbol>
+ <symbol id="home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
+ <symbol id="devices" viewBox="0 0 24 24"><path d="M4 16V6h13M2 19h10M15 10h6v10h-6z"/></symbol>
+ <symbol id="settings" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></symbol>
+ <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5"/></symbol>
+ <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+ <symbol id="phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol>
+ <symbol id="scan" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12h8"/></symbol>
+</svg>
+
+<div class="panel">
+ <button data-pal="">Royal violet</button>
+ <button data-pal="emerald">Emerald and champagne</button>
+ <button data-pal="gold">Midnight gold</button>
+ <button id="mode">Light / dark</button>
+ <button id="vpn">Toggle phone VPN</button>
+</div>
+
+<div class="phone">
+ <i class="aura one"></i><i class="aura two"></i>
+ <header><h1>NetShare<b>+</b></h1><span class="pill"><svg><use href="#shield"/></svg><span id="chip">VPN on</span></span></header>
+ <main>
+  <section id="s-home" class="show">
+   <div class="stage"><i class="ring"></i><i class="ring"></i><button class="orb" id="startBtn" aria-label="Start or stop sharing"><svg><use href="#power"/></svg></button></div>
+   <div class="status"><strong><span class="offText">Ready to share</span><span class="onText">Sharing</span></strong><small><span class="offText">Tap to start</span><span class="onText">2 devices connected · 00:42:17</span></small></div>
+   <div class="card route">
+    <div class="node"><span><svg><use href="#devices"/></svg></span>Devices</div><i class="wire"></i>
+    <div class="node"><span><svg><use href="#phone"/></svg></span>Phone</div><i class="wire"></i>
+    <div class="node vpnNode"><span><svg><use href="#shield"/></svg></span>VPN</div><i class="wire"></i>
+    <div class="node"><span><svg><use href="#globe"/></svg></span>Internet</div>
+   </div>
+   <button class="cta" data-sheet><svg><use href="#scan"/></svg>Connect a device</button>
+   <div class="card onlyOn">
+    <div class="two"><div><small>Download</small><div class="big" style="color:var(--a)">12.4<i>MB/s</i></div></div><div><small>Upload</small><div class="big" style="color:var(--c)">1.8<i>MB/s</i></div></div></div>
+    <svg class="chart" viewBox="0 0 320 84" preserveAspectRatio="none">
+     <path d="M0 62C30 60 40 30 70 34S115 62 145 48 190 8 220 22 270 50 320 18" stroke="var(--a)"/>
+     <path d="M0 74C35 72 55 66 80 70S130 78 160 68 210 60 240 68 290 72 320 62" stroke="var(--c)"/>
+    </svg>
+   </div>
+  </section>
+
+  <section id="s-devices">
+   <h2>Devices</h2>
+   <div class="card offText"><strong>Nobody here yet</strong><small>Start sharing, then connect another device.</small></div>
+   <div class="card onlyOn"><small>Shared this session</small><div class="big">1.44<i>GB</i></div></div>
+   <div class="card dev onlyOn" style="display:var(--d)"></div>
+  </section>
+
+  <section id="s-settings">
+   <h2>Settings</h2>
+   <div class="card">
+    <div class="set"><div><strong>Stop if VPN drops</strong><small>No traffic leaves without the VPN</small></div><button class="switch sel" aria-label="Stop if VPN drops"></button></div>
+    <div class="set"><div><strong>Prefer 5 GHz</strong><small>Faster, on supported phones</small></div><button class="switch sel" aria-label="Prefer 5 GHz"></button></div>
+    <div class="set"><div><strong>Keep screen awake</strong><small>While sharing</small></div><button class="switch" aria-label="Keep screen awake"></button></div>
+   </div>
+   <div class="card">
+    <div class="set"><div><small>Network name</small><strong>DIRECT-NS-Plus</strong></div></div>
+    <div class="set"><div><small>Proxy port</small><strong>8282</strong></div></div>
+   </div>
+  </section>
+ </main>
+
+ <nav>
+  <button data-go="home" class="sel"><svg><use href="#home"/></svg><span>Home</span></button>
+  <button data-go="devices"><svg><use href="#devices"/></svg><span>Devices</span></button>
+  <button data-go="settings"><svg><use href="#settings"/></svg><span>Settings</span></button>
+ </nav>
+
+ <div class="scrim" data-close></div>
+ <div class="sheet" role="dialog" aria-label="Connect a device">
+  <div class="grab"></div>
+  <h2 style="text-align:center">Scan to join</h2>
+  <svg class="qr" id="qr" viewBox="0 0 25 25" shape-rendering="crispEdges"></svg>
+  <div class="set"><div><small>1 · Join this Wi-Fi</small><strong>DIRECT-NS-Plus · k7m2-q9xd</strong></div><button class="tonal" data-copy="k7m2-q9xd">Copy</button></div>
+  <div class="set"><div><small>2 · Set its proxy to Manual</small><strong>192.168.49.1 : 8282</strong></div><button class="tonal" data-copy="192.168.49.1:8282">Copy</button></div>
+  <button class="cta" data-close>Done</button>
+ </div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s), body=document.body, phone=$('.phone');
+
+// Device cards
+$('#s-devices .dev').remove();
+for(const [name,ip,used,pct,alt] of [['Laptop','192.168.49.23','1.2 GB',83,''],['Tablet','192.168.49.57','240 MB',17,' alt']])
+  $('#s-devices').insertAdjacentHTML('beforeend',`<div class="onlyOn"><div class="card dev"><div class="shape${alt}"><svg><use href="#devices"/></svg></div><div class="grow"><strong>${name}</strong><small>${ip} · ${used}</small><div class="bar"><i style="width:${pct}%"></i></div></div><button class="tonal block">Block</button></div></div>`);
+
+// Decorative QR placeholder (not scannable)
+let cells='';
+const finder=(x,y)=>`<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M${x} ${y}h7v7h-7zM${x+1} ${y+1}v5h5v-5zM${x+2} ${y+2}h3v3h-3z"/>`;
+for(let y=0;y<25;y++)for(let x=0;x<25;x++){
+  const corner=(x<8&&y<8)||(x>16&&y<8)||(x<8&&y>16);
+  if(!corner&&(x*7+y*13+x*y*3)%5<2)cells+=`<rect x="${x+.08}" y="${y+.08}" width=".84" height=".84" rx=".3" fill="currentColor" stroke="none"/>`;
+}
+$('#qr').innerHTML=cells+finder(0,0)+finder(18,0)+finder(0,18);
+
+$$('[data-go]').forEach(b=>b.onclick=()=>{$$('[data-go]').forEach(x=>x.classList.toggle('sel',x===b));$$('section').forEach(s=>s.classList.toggle('show',s.id==='s-'+b.dataset.go))});
+$$('[data-pal]').forEach(b=>b.onclick=()=>{body.classList.remove('emerald','gold');if(b.dataset.pal)body.classList.add(b.dataset.pal)});
+$('#mode').onclick=()=>body.classList.toggle('light');
+$('#vpn').onclick=()=>$('#chip').textContent=body.classList.toggle('novpn')?'VPN off':'VPN on';
+$("#startBtn").onclick=()=>phone.classList.toggle('on');
+$('[data-sheet]').onclick=()=>phone.classList.add('sharing-sheet');
+$$('[data-close]').forEach(b=>b.onclick=()=>phone.classList.remove('sharing-sheet'));
+$$('.switch').forEach(b=>b.onclick=()=>b.classList.toggle('sel'));
+$$('.block').forEach(b=>b.onclick=()=>b.textContent=b.textContent==='Block'?'Unblock':'Block');
+$$('[data-copy]').forEach(b=>b.onclick=()=>{navigator.clipboard?.writeText(b.dataset.copy);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200)});
+
+// Preview links, e.g. v2.html#on,devices,gold,light
+for(const f of location.hash.slice(1).split(',')){
+  if(f==='on')phone.classList.add('on');
+  else if(f==='light')body.classList.add(f);
+  else if(f==='sheet')phone.classList.add('sharing-sheet');
+  else if(f)($(`[data-go="${f}"]`)||$(`[data-pal="${f}"]`))?.click();
+}
+</script>
+</body>
+</html>
