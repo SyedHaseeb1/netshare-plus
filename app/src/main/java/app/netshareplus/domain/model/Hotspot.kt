@@ -7,6 +7,14 @@ data class Hotspot(val ssid: String, val password: String, val host: String, val
     fun toQrText() = "WIFI:T:WPA;S:${escape(ssid)};P:${escape(password)};X-NSP:${escape("$host:$port")};;"
 
     companion object {
+        /** Used when typed by hand: the address is read from the network after joining. */
+        const val AUTO_HOST = "auto"
+        const val DEFAULT_PORT = 8282
+
+        fun typed(ssid: String, password: String): Hotspot? =
+            if (ssid.isBlank() || password.length !in 8..63) null
+            else Hotspot(ssid.trim(), password, AUTO_HOST, DEFAULT_PORT)
+
         fun fromQrText(text: String): Hotspot? {
             if (!text.startsWith("WIFI:")) return null
             val fields = mutableMapOf<String, String>()

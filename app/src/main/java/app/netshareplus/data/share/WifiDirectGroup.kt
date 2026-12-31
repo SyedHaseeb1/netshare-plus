@@ -1,5 +1,7 @@
 package app.netshareplus.data.share
 
+import app.netshareplus.util.AppLog
+import android.net.wifi.WifiManager
 import app.netshareplus.domain.model.ShareError
 import android.annotation.SuppressLint
 import android.content.Context
@@ -24,26 +26,37 @@ class WifiDirectGroup(private val context: Context) {
         this.channel = channel
 
         remove(keepChannel = true) // a group left over from before would make creation fail
-        delay(300)
+        delay(1_200) // creating too soon after removing fails
 
         val bands = if (prefer5Ghz) {
             listOf(WifiP2pConfig.GROUP_OWNER_BAND_5GHZ, WifiP2pConfig.GROUP_OWNER_BAND_AUTO)
         } else {
             listOf(WifiP2pConfig.GROUP_OWNER_BAND_2GHZ)
         }
+        // One radio serves both the Wi-Fi we are on and the hotspot. On different channels it has
+        // to keep hopping and the internet drops, so try our Wi-Fi's own channel first.
+        val station = stationFrequency()
+        val choices: List<Pair<Int?, Int?>> =
+            listOfNotNull(station?.let { it to null }) + bands.map { null to it }
+        AppLog.add("hotspot: our Wi-Fi is on ${station ?: "no"} MHz")
         var reason = 0
-        for (band in bands) {
+        for ((frequency, band) in choices) {
             val config = WifiP2pConfig.Builder()
                 .setNetworkName(ssid)
                 .setPassphrase(password)
-                .setGroupOperatingBand(band)
+                .apply {
+                    if (frequency != null) setGroupOperatingFrequency(frequency)
+                    if (band != null) setGroupOperatingBand(band)
+                }
                 .build()
             val result = suspendCancellableCoroutine<Int?> { continuation ->
                 manager.createGroup(channel, config, object : WifiP2pManager.ActionListener {
                     override fun onSuccess() = continuation.resume(null)
                     override fun onFailure(code: Int) = continuation.resume(code)
                 })
-            } ?: return null
+            }
+            AppLog.add("hotspot: create on ${frequency?.let { "$it MHz" } ?: "band $band"}: ${result?.let { "failed $it" } ?: "ok"}")
+            if (result == null) return null
             reason = result
         }
         return when (reason) {
@@ -53,12 +66,27 @@ class WifiDirectGroup(private val context: Context) {
         }
     }
 
+    /** The channel of the Wi-Fi network this phone is connected to, if any. */
+    @Suppress("DEPRECATION")
+    private fun stationFrequency(): Int? =
+        context.applicationContext.getSystemService(WifiManager::class.java)
+            ?.connectionInfo?.frequency?.takeIf { it > 0 }
+
     @SuppressLint("MissingPermission")
     suspend fun exists(): Boolean {
         val manager = manager ?: return false
         val current = channel ?: return false
         return suspendCancellableCoroutine { continuation ->
             manager.requestGroupInfo(current) { group -> continuation.resume(group != null) }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    suspend fun frequency(): Int? {
+        val manager = manager ?: return null
+        val current = channel ?: return null
+        return suspendCancellableCoroutine { continuation ->
+            manager.requestGroupInfo(current) { group -> continuation.resume(group?.frequency?.takeIf { it > 0 }) }
         }
     }
 

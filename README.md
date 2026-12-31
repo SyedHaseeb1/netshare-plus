@@ -27,6 +27,7 @@ Design previews, rendered from [`design/v5.html`](design/v5.html) with sample da
 - **Live view:** speeds, session peaks, a traffic graph and the session total
 - **Internet check:** green when the internet works, red when it does not
 - **Devices list** with per-device usage and blocking
+- **Sites list:** data and connections per site, grouped (for example all YouTube addresses together)
 - **Stays connected:** the receiving phone rejoins after a Wi-Fi drop; only *Disconnect* ends it
 - Light, dark and system themes in Violet, Emerald or Gold
 
@@ -116,6 +117,10 @@ docs/              design note and screenshots
 - VPN mode on the receiving phone carries IPv4 only.
 - A phone receiving internet cannot share it onward.
 - Emulators and WayDroid cannot create or join the hotspot.
+
+## What the sharing phone can see
+
+The **Sites** tab lists the domains connected devices use, read from the start of each connection. It cannot see pages or messages inside HTTPS. The list stays in memory and is cleared when sharing stops. NetShare+ tells the receiving phone about this; tell people who join by hand yourself. To name sites, QUIC (UDP port 443) is blocked, so apps use ordinary HTTPS.
 
 ## Third-party
 

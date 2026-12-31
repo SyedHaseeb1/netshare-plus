@@ -1,5 +1,6 @@
 package app.netshareplus.data.share
 
+import app.netshareplus.util.AppLog
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.cancel
@@ -87,6 +88,7 @@ class ShareService : Service() {
     }
 
     override fun onDestroy() {
+        AppLog.add("sharing: service ended")
         scope.cancel()
         wakeLock?.release()
         wifiLock?.release()

@@ -1,5 +1,6 @@
 package app.netshareplus.di
 
+import app.netshareplus.presentation.viewmodels.SitesViewModel
 import app.netshareplus.data.AndroidVpnRepository
 import app.netshareplus.data.PrefsSettingsRepository
 import app.netshareplus.data.client.AndroidClientRepository
@@ -28,6 +29,7 @@ private val presentationModule = module {
     viewModelOf(::MainViewModel)
     viewModelOf(::HomeViewModel)
     viewModelOf(::DevicesViewModel)
+    viewModelOf(::SitesViewModel)
     viewModelOf(::SettingsViewModel)
 }
 

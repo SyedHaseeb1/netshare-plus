@@ -38,7 +38,7 @@ data class Traffic(
 
 enum class ShareError { NoWifiDirect, WifiUnavailable, WifiBusy, CreateFailed, PortInUse }
 
-enum class ClientError { NotOurCode, VpnDenied, JoinFailed, WifiLost, PhoneUnreachable, VpnRefused, EngineFailed, VpnRevoked }
+enum class ClientError { WifiOff, NotOurCode, VpnDenied, JoinFailed, WifiLost, PhoneUnreachable, VpnRefused, EngineFailed, VpnRevoked }
 
 enum class InternetStatus { Checking, Online, Offline }
 
@@ -52,6 +52,10 @@ sealed interface ShareState {
         val networkUp: Boolean = true,
         /** True when Android chose the name and password, so they differ on every start. */
         val temporaryName: Boolean = false,
+        /** Where the internet comes from. */
+        val upstream: LinkInfo? = null,
+        /** The hotspot's channel. Android does not tell for the local-only hotspot. */
+        val hotspotMhz: Int? = null,
     ) : ShareState
     data class Failed(val error: ShareError) : ShareState
 }
@@ -66,6 +70,8 @@ sealed interface ClientState {
         val internet: InternetStatus,
         /** False while the Wi-Fi link is being rejoined. VPN mode stays on. */
         val linkUp: Boolean = true,
+        /** The Wi-Fi link to the sharing phone. */
+        val link: LinkInfo? = null,
     ) : ClientState
     data class Failed(val error: ClientError) : ClientState
 }

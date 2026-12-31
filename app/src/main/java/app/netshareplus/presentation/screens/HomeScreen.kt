@@ -1,5 +1,21 @@
 package app.netshareplus.presentation.screens
 
+import app.netshareplus.domain.model.CustomHotspot
+import app.netshareplus.presentation.screens.components.SoftField
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.netshareplus.presentation.helpers.isXiaomi
+import app.netshareplus.presentation.helpers.openAutostartSettings
+import app.netshareplus.presentation.helpers.askToRunInBackground
+import app.netshareplus.presentation.helpers.mayRunInBackground
+import android.content.Context
+import androidx.compose.runtime.LaunchedEffect
+import app.netshareplus.util.AppLog
+import app.netshareplus.presentation.screens.components.channelText
+import app.netshareplus.presentation.screens.components.linkText
+import app.netshareplus.presentation.screens.components.LinkRow
+import android.provider.Settings
+import android.net.wifi.WifiManager
+import android.content.Intent
 import app.netshareplus.presentation.theme.StatusOffline
 import app.netshareplus.presentation.theme.StatusOnline
 import app.netshareplus.presentation.screens.components.TrafficCard
@@ -105,9 +121,18 @@ private fun SharePane(viewModel: HomeViewModel) {
         if (Build.VERSION.SDK_INT >= 33) arrayOf(needed, Manifest.permission.POST_NOTIFICATIONS)
         else arrayOf(needed, Manifest.permission.ACCESS_COARSE_LOCATION)
     }
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(context.mayRunInBackground()) }
+    // Checked again on return from Android's question or the settings screen.
+    LifecycleResumeEffect(Unit) {
+        allowed = context.mayRunInBackground()
+        onPauseOrDispose {}
+    }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         denied = it[needed] != true
-        if (!denied) viewModel.toggleSharing()
+        if (!denied) {
+            viewModel.toggleSharing()
+        }
     }
 
     val on = share as? ShareState.On
@@ -126,11 +151,34 @@ private fun SharePane(viewModel: HomeViewModel) {
     val problem = (share as? ShareState.Failed)?.let { stringResource(it.error.message()) }
         ?: if (denied) stringResource(R.string.error_permission) else null
     if (problem != null) Centered { Text(problem, color = Warning, textAlign = TextAlign.Center) }
+    if (!allowed) {
+        FrostCard {
+            Muted(stringResource(R.string.background_why))
+            WideButton(stringResource(R.string.background_allow), { context.askToRunInBackground() })
+            if (isXiaomi) {
+                TextButton(onClick = { context.openAutostartSettings() }) { Text(stringResource(R.string.background_autostart)) }
+            }
+        }
+    }
     if (on == null) return
 
     if (!on.networkUp) Centered { Text(stringResource(R.string.hotspot_paused), color = Warning, textAlign = TextAlign.Center) }
     InternetLine(on.internet, R.string.no_internet_here)
     PrimaryButton(stringResource(R.string.connect_device), R.drawable.ic_scan) { showQr = true }
+    on.upstream?.let { upstream ->
+        val shown = "from ${linkText(upstream)}; hotspot ${on.hotspotMhz?.let { channelText(it) } ?: "local only"}"
+        // Signal and speed change all the time, so log only when the network or channel does.
+        LaunchedEffect(upstream.type, upstream.vpn, upstream.frequencyMhz, on.hotspotMhz) { AppLog.add("ui: connection card: $shown") }
+        FrostCard {
+            LinkRow(stringResource(R.string.link_from), linkText(upstream))
+            val hotspot = on.hotspotMhz?.let { channelText(it) } ?: stringResource(R.string.link_local)
+            LinkRow(stringResource(R.string.link_hotspot), hotspot)
+            val from = upstream.frequencyMhz
+            if (from != null && on.hotspotMhz != null && from != on.hotspotMhz) {
+                Text(stringResource(R.string.link_mismatch), color = Warning, fontSize = 12.sp)
+            }
+        }
+    }
     TrafficCard(traffic)
     if (showQr) QrSheet(on.hotspot, on.temporaryName) { showQr = false }
 }
@@ -217,6 +265,11 @@ private fun JoinPane(viewModel: HomeViewModel) {
             if (ask == null) viewModel.connect(hotspot) else consent.launch(ask)
         }
     }
+    fun connectTo(hotspot: Hotspot) {
+        scanned = hotspot.toQrText()
+        val ask = VpnService.prepare(context) // null when already allowed
+        if (ask == null) viewModel.connect(hotspot) else consent.launch(ask)
+    }
     val prompt = stringResource(R.string.scan_prompt)
     fun openScanner() = scanner.launch(
         ScanOptions()
@@ -230,14 +283,35 @@ private fun JoinPane(viewModel: HomeViewModel) {
     // Connecting works either way; the permission only lets the notification show.
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { openScanner() }
     fun scan() {
+        if (context.applicationContext.getSystemService(WifiManager::class.java)?.isWifiEnabled == false) {
+            return viewModel.fail(ClientError.WifiOff)
+        }
         if (Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS) else openScanner()
+    }
+
+    LaunchedEffect(connection::class, (connection as? ClientState.Failed)?.error) {
+        AppLog.add("ui: get internet shows ${connection::class.simpleName} ${(connection as? ClientState.Failed)?.error ?: ""}")
+    }
+
+    fun connectByHand(hotspot: Hotspot) {
+        if (context.applicationContext.getSystemService(WifiManager::class.java)?.isWifiEnabled == false) {
+            viewModel.fail(ClientError.WifiOff)
+        } else {
+            connectTo(hotspot)
+        }
     }
 
     when (val state = connection) {
         ClientState.Idle, is ClientState.Failed -> {
             Centered { Orb(false, R.drawable.ic_scan, stringResource(R.string.cd_scan), onClick = ::scan) }
             Title(stringResource(R.string.scan_to_connect), stringResource(R.string.no_settings))
+            Centered { Muted(stringResource(R.string.sites_notice)) }
+            ManualJoin(::connectByHand)
             if (state is ClientState.Failed) Centered { Text(stringResource(state.error.message()), color = Warning, textAlign = TextAlign.Center) }
+            if (state is ClientState.Failed && state.error == ClientError.WifiOff) {
+                // Apps may not switch Wi-Fi on. This panel is one tap away from it.
+                WideButton(stringResource(R.string.turn_on_wifi), { context.startActivity(Intent(Settings.Panel.ACTION_WIFI)) })
+            }
         }
         is ClientState.Connecting -> {
             Text(stringResource(R.string.connecting), fontSize = 30.sp, fontWeight = FontWeight.Bold)
@@ -256,8 +330,48 @@ private fun JoinPane(viewModel: HomeViewModel) {
             Centered { Orb(true, R.drawable.ic_power, stringResource(R.string.disconnect), received.downloadBytesPerSecond > BUSY, viewModel::disconnect) }
             Title(stringResource(R.string.connected), stringResource(R.string.connected_detail))
             InternetLine(state.internet, if (state.linkUp) R.string.no_internet else R.string.reconnecting)
+            state.link?.let { link ->
+                FrostCard { LinkRow(stringResource(R.string.link_to_sharer), linkText(link)) }
+            }
             TrafficCard(received)
+            Centered { Muted(stringResource(R.string.sites_notice)) }
             WideButton(stringResource(R.string.disconnect), viewModel::disconnect)
         }
+    }
+}
+
+/** For a phone that cannot scan: type the name and password shown under "Other device". */
+@Composable
+private fun ManualJoin(onConnect: (Hotspot) -> Unit) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("manual", Context.MODE_PRIVATE) }
+    var open by rememberSaveable { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf(prefs.getString("name", "").orEmpty()) }
+    var password by rememberSaveable { mutableStateOf(prefs.getString("password", "").orEmpty()) }
+    if (!open) {
+        Centered { TextButton(onClick = { open = true }) { Text(stringResource(R.string.manual_open)) } }
+        return
+    }
+    // With Wi-Fi off the sharing phone's name is Android's choice and has no fixed start.
+    var fullName by rememberSaveable { mutableStateOf(prefs.getBoolean("full", false)) }
+    val prefix = if (fullName) null else CustomHotspot.PREFIX
+    val ssid = if (prefix == null || name.isBlank()) name else prefix + name.trim().removePrefix(prefix)
+    val hotspot = Hotspot.typed(ssid, password)
+    FrostCard {
+        Muted(stringResource(R.string.manual_help))
+        SoftField(
+            name, { name = it }, stringResource(if (fullName) R.string.manual_name_full else R.string.manual_name),
+            Modifier.padding(top = 8.dp), prefix = prefix,
+        )
+        TextButton(onClick = { fullName = !fullName }) {
+            Text(stringResource(if (fullName) R.string.manual_use_prefix else R.string.manual_no_prefix), fontSize = 12.sp)
+        }
+        SoftField(password, { password = it }, stringResource(R.string.hotspot_password), Modifier.padding(vertical = 8.dp))
+        WideButton(stringResource(R.string.manual_connect), {
+            if (hotspot != null) {
+                prefs.edit().putString("name", name).putString("password", password).putBoolean("full", fullName).apply()
+                onConnect(hotspot)
+            }
+        })
     }
 }

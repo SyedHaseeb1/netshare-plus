@@ -1,5 +1,6 @@
 package app.netshareplus.data.proxy
 
+import app.netshareplus.domain.model.SiteNames
 import java.io.Closeable
 import java.io.DataInputStream
 import java.io.IOException
@@ -40,6 +41,7 @@ class ProxyServer(
     private val log: (String) -> Unit = {},
 ) : Closeable {
     val clients = ConcurrentHashMap<String, ClientStats>()
+    val sites = SiteTracker()
     val blocked: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     private val pool = Executors.newCachedThreadPool()
@@ -96,7 +98,7 @@ class ProxyServer(
             if (first == SOCKS_VERSION) socks(client, DataInputStream(input), stats, ip)
             else if (first >= 0) http(client, input, first, stats, ip)
         } catch (e: IOException) {
-            log("connection from $ip ended: $e") // often normal for a proxy
+            log("connection from $ip ended: ${e.javaClass.simpleName}") // often normal for a proxy
         } finally {
             stats.connections.decrementAndGet()
             stats.lastSeen = System.currentTimeMillis()
@@ -120,7 +122,7 @@ class ProxyServer(
                 val upstream = dial(host, targetPort, ip) ?: return output.write(reply(5))
                 upstream.use {
                     output.write(reply(0))
-                    relay(client, upstream, stats)
+                    relay(client, upstream, stats, ip, host)
                 }
             }
             UDP_ASSOCIATE -> udp(client, input, stats, ip)
@@ -131,6 +133,7 @@ class ProxyServer(
     private fun udp(client: Socket, control: InputStream, stats: ClientStats, ip: String) {
         val inside = DatagramSocket()
         val outside = DatagramSocket()
+        val visits = ConcurrentHashMap<InetSocketAddress, SiteTracker.Visit>()
         open[inside] = ip
         open[outside] = ip
         try {
@@ -152,10 +155,17 @@ class ProxyServer(
                         if (data.readUnsignedByte() != 0) continue // fragments are not supported
                         val target = InetAddress.getByName(data.readHost() ?: continue)
                         val targetPort = data.readUnsignedShort()
-                        if (!allowTarget(target)) continue
+                        // QUIC hides the domain. Without it apps use ordinary HTTPS, which the list can name.
+                        if (!allowTarget(target) || targetPort == QUIC) continue
                         val payload = data.readBytes()
                         outside.send(DatagramPacket(payload, payload.size, target, targetPort))
                         stats.uploaded.addAndGet(payload.size.toLong())
+                        if (targetPort != DNS) {
+                            val visit = visits.getOrPut(InetSocketAddress(target, targetPort)) {
+                                sites.Visit(ip).apply { name(SiteNames.UNNAMED) }
+                            }
+                            visit.add(payload.size.toLong())
+                        }
                     } catch (_: IOException) {
                         // Bad or unreachable packet: UDP just drops it.
                     }
@@ -173,6 +183,7 @@ class ProxyServer(
                             source + shortBytes(packet.port) + buffer.copyOf(packet.length)
                         inside.send(DatagramPacket(wrapped, wrapped.size, client.inetAddress, clientPort))
                         stats.downloaded.addAndGet(packet.length.toLong())
+                        visits[InetSocketAddress(packet.address, packet.port)]?.add(packet.length.toLong())
                     } catch (_: IOException) {
                         // Socket closed or the client went away.
                     }
@@ -183,6 +194,7 @@ class ProxyServer(
             client.soTimeout = 0
             while (control.read() >= 0) Unit
         } finally {
+            visits.values.forEach { it.close(SiteNames.UNNAMED) }
             open.remove(inside)
             open.remove(outside)
             inside.close()
@@ -215,7 +227,7 @@ class ProxyServer(
                 upstream.getOutputStream().writeText(request)
                 stats.uploaded.addAndGet(request.length.toLong())
             }
-            relay(client, upstream, stats)
+            relay(client, upstream, stats, ip, host)
         }
     }
 
@@ -240,26 +252,52 @@ class ProxyServer(
                     open[socket] = ip
                     socket
                 } catch (e: IOException) {
-                    log("cannot reach $address:$port: $e")
+                    log("cannot reach a server: ${e.javaClass.simpleName}")
                     socket.close()
                     null
                 }
             }
         } catch (e: IOException) {
-            log("cannot look up $host: $e")
+            log("cannot look up a name: ${e.javaClass.simpleName}")
             null
         }
     }
 
-    private fun relay(client: Socket, upstream: Socket, stats: ClientStats) {
+    private fun relay(client: Socket, upstream: Socket, stats: ClientStats, ip: String, target: String) {
         client.soTimeout = 0
-        val upload = pool.submit { copy(client, upstream, stats.uploaded) }
-        copy(upstream, client, stats.downloaded)
-        runCatching { upload.get() }
-        open.remove(upstream)
+        val visit = sites.Visit(ip)
+        if (!SiteNames.isAddress(target)) visit.name(target.lowercase())
+        var head = ByteArray(0)
+        var sniffing = !visit.named
+        val upload = pool.submit {
+            copy(client, upstream) { buffer, count ->
+                stats.uploaded.addAndGet(count.toLong())
+                visit.add(count.toLong())
+                if (sniffing) {
+                    head += buffer.copyOf(count)
+                    val result = HostSniffer.sniff(head)
+                    if (result != HostSniffer.Result.NeedMore) {
+                        visit.name((result as? HostSniffer.Result.Found)?.host ?: target)
+                        sniffing = false
+                        head = ByteArray(0)
+                    }
+                }
+            }
+        }
+        try {
+            copy(upstream, client) { _, count ->
+                stats.downloaded.addAndGet(count.toLong())
+                visit.add(count.toLong())
+            }
+            runCatching { upload.get() }
+        } finally {
+            visit.close(target)
+            open.remove(upstream)
+        }
     }
 
-    private fun copy(from: Socket, to: Socket, counter: AtomicLong) {
+    /** Sends everything on first, then reports it, so nothing is ever held back. */
+    private fun copy(from: Socket, to: Socket, moved: (ByteArray, Int) -> Unit) {
         try {
             val buffer = ByteArray(BUFFER)
             val input = from.getInputStream()
@@ -268,7 +306,7 @@ class ProxyServer(
                 val count = input.read(buffer)
                 if (count < 0) break
                 output.write(buffer, 0, count)
-                counter.addAndGet(count.toLong())
+                moved(buffer, count)
             }
             to.shutdownOutput() // pass the end of stream on, and keep the other direction open
         } catch (_: IOException) {
@@ -299,6 +337,8 @@ class ProxyServer(
     private companion object {
         const val SOCKS_VERSION = 5
         const val CONNECT = 1
+        const val DNS = 53
+        const val QUIC = 443
         const val UDP_ASSOCIATE = 3
         const val BUFFER = 32 * 1024
         const val DATAGRAM = 65_535

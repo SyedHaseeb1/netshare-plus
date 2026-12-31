@@ -1,5 +1,6 @@
 package app.netshareplus.presentation.screens.components
 
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.foundation.layout.Box
@@ -96,6 +97,8 @@ fun SoftField(
             value = value,
             onValueChange = onValueChange,
             singleLine = true,
+            // Names and passwords must be typed exactly.
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
             textStyle = style,
             cursorBrush = SolidColor(colors.primary),
             decorationBox = { field ->

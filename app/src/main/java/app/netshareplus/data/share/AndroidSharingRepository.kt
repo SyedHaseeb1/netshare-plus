@@ -1,5 +1,8 @@
 package app.netshareplus.data.share
 
+import app.netshareplus.data.ConnectionReader
+import app.netshareplus.util.AppLog
+import app.netshareplus.domain.model.DomainUsage
 import app.netshareplus.util.inSubnet
 import android.net.wifi.WifiManager
 import kotlinx.coroutines.withContext
@@ -8,7 +11,6 @@ import app.netshareplus.data.proxy.InternetCheck
 import app.netshareplus.domain.model.ShareError
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import app.netshareplus.data.proxy.ProxyServer
 import app.netshareplus.domain.model.Device
 import app.netshareplus.domain.model.Hotspot
@@ -49,10 +51,18 @@ class AndroidSharingRepository(
     override val devices = _devices.asStateFlow()
     private val _traffic = MutableStateFlow(Traffic())
     override val traffic = _traffic.asStateFlow()
+    private val _sites = MutableStateFlow(emptyList<DomainUsage>())
+    override val sites = _sites.asStateFlow()
+
+    override fun clearSites() {
+        proxy?.sites?.clear()
+        _sites.value = emptyList()
+    }
 
     override fun start() {
         if (_state.value is ShareState.Starting || _state.value is ShareState.On) return
         _state.value = ShareState.Starting
+        AppLog.add("sharing: starting")
         context.startForegroundService(Intent(context, ShareService::class.java))
         job = scope.launch {
             val created = createNetwork()
@@ -63,7 +73,7 @@ class AndroidSharingRepository(
                 port = PORT,
                 allowClient = ::isOnHotspot,
                 allowTarget = { !it.isLoopbackAddress && !it.isAnyLocalAddress && !it.isLinkLocalAddress },
-                log = { Log.i("NetShareProxy", it) },
+                log = { if (!it.startsWith("connection from")) AppLog.add("proxy: $it") },
             )
             try {
                 server.start()
@@ -72,6 +82,7 @@ class AndroidSharingRepository(
             }
             proxy = server
             _state.value = ShareState.On(hotspot, temporaryName = current.direct == false)
+            AppLog.add("sharing: on, ${if (current.direct) "Wi-Fi Direct" else "local hotspot"}")
             launch { watchInternet() }
             launch { keepNetworkUp() }
             publishStats(server)
@@ -79,6 +90,7 @@ class AndroidSharingRepository(
     }
 
     override fun stop() {
+        AppLog.add("sharing: stopped")
         shutDown()
         _state.value = ShareState.Off
     }
@@ -90,6 +102,7 @@ class AndroidSharingRepository(
     }
 
     private fun fail(error: ShareError) {
+        AppLog.add("sharing: failed $error")
         shutDown()
         _state.value = ShareState.Failed(error)
     }
@@ -103,6 +116,7 @@ class AndroidSharingRepository(
         network = null
         _devices.value = emptyList()
         _traffic.value = Traffic()
+        _sites.value = emptyList()
     }
 
     /**
@@ -135,14 +149,17 @@ class AndroidSharingRepository(
             val current = network ?: return
             var up = if (current.direct) group.exists() else localHotspot.isUp
             if (!up) {
+                AppLog.add("hotspot: gone, creating again")
                 createNetwork().network?.let {
                     network = it
                     up = true
                 }
             }
             val latest = network ?: return
+            val upstream = ConnectionReader.active(context)
+            val hotspotMhz = if (latest.direct) group.frequency() else null
             (_state.value as? ShareState.On)?.let {
-                _state.value = it.copy(hotspot = latest.hotspot, networkUp = up, temporaryName = !latest.direct)
+                _state.value = it.copy(hotspot = latest.hotspot, networkUp = up, temporaryName = !latest.direct, upstream = upstream, hotspotMhz = hotspotMhz)
             }
         }
     }
@@ -152,6 +169,8 @@ class AndroidSharingRepository(
         while (true) {
             val online = withContext(Dispatchers.IO) { check.direct() } == InternetCheck.Result.Online
             val status = if (online) InternetStatus.Online else InternetStatus.Offline
+            val previous = (_state.value as? ShareState.On)?.internet
+            if (previous != null && previous != status) AppLog.add("sharing: internet $status")
             (_state.value as? ShareState.On)?.let { _state.value = it.copy(internet = status) }
             delay(if (online) 10_000 else 3_000)
         }
@@ -162,10 +181,15 @@ class AndroidSharingRepository(
             delay(1000)
             val now = System.currentTimeMillis()
             val stats = server.clients.toSortedMap()
+            val before = _devices.value.filter { it.online }.map { it.ip }.toSet()
             _devices.value = stats.map { (ip, it) ->
                 val online = ip !in server.blocked && (it.connections.get() > 0 || now - it.lastSeen < ONLINE_WINDOW)
                 Device(ip, it.downloaded.get() + it.uploaded.get(), online, ip in server.blocked)
             }
+            val after = _devices.value.filter { it.online }.map { it.ip }.toSet()
+            (after - before).forEach { AppLog.add("device: $it connected") }
+            (before - after).forEach { AppLog.add("device: $it idle or gone") }
+            _sites.value = server.sites.snapshot()
             _traffic.value = _traffic.value.next(
                 stats.values.sumOf { it.downloaded.get() },
                 stats.values.sumOf { it.uploaded.get() },

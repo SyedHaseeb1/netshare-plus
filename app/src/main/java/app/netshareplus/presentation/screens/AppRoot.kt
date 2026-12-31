@@ -1,5 +1,10 @@
 package app.netshareplus.presentation.screens
 
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
+import app.netshareplus.presentation.helpers.askToRunInBackground
+import app.netshareplus.presentation.helpers.mayRunInBackground
+import app.netshareplus.util.AppLog
 import androidx.compose.runtime.mutableStateOf
 import app.netshareplus.presentation.screens.components.DeviceBanner
 import app.netshareplus.presentation.screens.components.DeviceAlert
@@ -54,7 +59,7 @@ fun AppRoot(home: HomeViewModel = koinViewModel()) {
     val connection by home.connection.collectAsState()
     val vpnOn by home.vpnActive.collectAsState()
     val connected = if (receiving) connection is ClientState.Connected else share is ShareState.On
-    val tabs = listOf(R.string.nav_home to R.drawable.ic_home, R.string.nav_devices to R.drawable.ic_devices, R.string.nav_settings to R.drawable.ic_settings)
+    val tabs = listOf(R.string.nav_home to R.drawable.ic_home, R.string.nav_devices to R.drawable.ic_devices, R.string.nav_sites to R.drawable.ic_sites, R.string.nav_settings to R.drawable.ic_settings)
 
     val devices by home.devices.collectAsState()
     var alert by remember { mutableStateOf<DeviceAlert?>(null) }
@@ -77,6 +82,18 @@ fun AppRoot(home: HomeViewModel = koinViewModel()) {
         }
     }
 
+    LaunchedEffect(tab) { AppLog.add("ui: tab ${listOf("Home", "Devices", "Sites", "Settings")[tab]}") }
+
+    // Asked once when the app opens. The card on the Share screen stays until it is allowed.
+    val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("prompts", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("background", false) && !context.mayRunInBackground()) {
+            prefs.edit().putBoolean("background", true).apply()
+            context.askToRunInBackground()
+        }
+    }
+
     Box(Modifier.fillMaxSize()) {
     Scaffold(
         bottomBar = {
@@ -94,7 +111,10 @@ fun AppRoot(home: HomeViewModel = koinViewModel()) {
     ) { inner ->
         Column(
             Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).aura(connected)
-                .padding(inner).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp),
+                .padding(inner)
+                // The Sites tab scrolls its own list, so its header stays in place.
+                .then(if (tab == SITES_TAB) Modifier else Modifier.verticalScroll(rememberScrollState()))
+                .padding(horizontal = 18.dp, vertical = 12.dp),
             Arrangement.spacedBy(12.dp),
         ) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
@@ -110,6 +130,7 @@ fun AppRoot(home: HomeViewModel = koinViewModel()) {
             when (tab) {
                 0 -> HomeScreen()
                 1 -> DevicesScreen()
+                SITES_TAB -> SitesScreen()
                 else -> SettingsScreen()
             }
         }
@@ -117,5 +138,7 @@ fun AppRoot(home: HomeViewModel = koinViewModel()) {
     DeviceBanner(alert, Modifier.align(Alignment.TopCenter))
     }
 }
+
+private const val SITES_TAB = 2
 
 private fun List<Device>.onlineIps() = filter { it.online }.map { it.ip }.toSet()

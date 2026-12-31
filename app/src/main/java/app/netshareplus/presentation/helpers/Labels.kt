@@ -47,6 +47,7 @@ fun ShareError.message() = when (this) {
 @StringRes
 fun ClientError.message() = when (this) {
     ClientError.NotOurCode -> R.string.client_error_not_our_code
+    ClientError.WifiOff -> R.string.client_error_wifi_off
     ClientError.VpnDenied -> R.string.client_error_vpn_denied
     ClientError.JoinFailed -> R.string.client_error_join_failed
     ClientError.WifiLost -> R.string.client_error_wifi_lost

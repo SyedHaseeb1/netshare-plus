@@ -1,5 +1,10 @@
 package app.netshareplus.data.client
 
+import java.net.Inet4Address
+import android.net.wifi.WifiManager
+import app.netshareplus.data.ConnectionReader
+import app.netshareplus.domain.model.LinkInfo
+import app.netshareplus.util.AppLog
 import kotlinx.coroutines.flow.combine
 import app.netshareplus.util.toReadableSpeed
 import app.netshareplus.util.toReadableSize
@@ -46,6 +51,9 @@ class TunnelVpnService : VpnService() {
     private var job: Job? = null
     private var retry: Job? = null
     private var linkUp = true
+
+    @Volatile
+    private var link: LinkInfo? = null
     private var notifier: Job? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -93,6 +101,10 @@ class TunnelVpnService : VpnService() {
 
     private fun join(hotspot: Hotspot) {
         release()
+        if (applicationContext.getSystemService(WifiManager::class.java)?.isWifiEnabled == false) {
+            return finish(ClientState.Failed(ClientError.WifiOff))
+        }
+        AppLog.add("client: joining the hotspot")
         client.update(ClientState.Connecting(ConnectStep.JoiningWifi))
         requestWifi(hotspot)
     }
@@ -107,6 +119,7 @@ class TunnelVpnService : VpnService() {
             .build()
         val networkCallback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
+                AppLog.add("client: Wi-Fi available")
                 linkUp = true
                 if (tunnel == null) {
                     job?.cancel()
@@ -119,10 +132,16 @@ class TunnelVpnService : VpnService() {
             }
 
             override fun onUnavailable() {
+                AppLog.add("client: Wi-Fi unavailable")
                 if (tunnel == null) finish(ClientState.Failed(ClientError.JoinFailed)) else rejoin(hotspot)
             }
 
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                link = ConnectionReader.of(capabilities)
+            }
+
             override fun onLost(network: Network) {
+                AppLog.add("client: Wi-Fi lost")
                 if (tunnel == null) finish(ClientState.Failed(ClientError.WifiLost)) else rejoin(hotspot)
             }
         }
@@ -145,7 +164,22 @@ class TunnelVpnService : VpnService() {
         }
     }
 
-    private suspend fun start(hotspot: Hotspot, network: Network) {
+    /** The sharing phone is the gateway of its own hotspot. */
+    private suspend fun gateway(network: Network): String {
+        repeat(20) {
+            val properties = connectivity.getLinkProperties(network)
+            val server = if (Build.VERSION.SDK_INT >= 30) properties?.dhcpServerAddress?.hostAddress else null
+            val route = properties?.routes?.mapNotNull { it.gateway }
+                ?.firstOrNull { it is Inet4Address && !it.isAnyLocalAddress }?.hostAddress
+            (server ?: route)?.let { return it }
+            delay(200)
+        }
+        return WIFI_DIRECT_HOST
+    }
+
+    private suspend fun start(requested: Hotspot, network: Network) {
+        val hotspot =
+            if (requested.host == Hotspot.AUTO_HOST) requested.copy(host = gateway(network)) else requested
         client.update(ClientState.Connecting(ConnectStep.ReachingPhone))
         // This Wi-Fi has no internet of its own, so tell Android to use it for our sockets anyway.
         connectivity.bindProcessToNetwork(network)
@@ -198,10 +232,16 @@ class TunnelVpnService : VpnService() {
             }
         }
         // Keep watching while connected. Cancelled by release().
+        var last: InternetCheck.Result? = null
         while (true) {
-            val online = probe() == InternetCheck.Result.Online
+            val began = System.currentTimeMillis()
+            val result = probe()
+            val took = System.currentTimeMillis() - began
+            if (result != last || took > 2_000) AppLog.add("client: check $result in $took ms")
+            last = result
+            val online = result == InternetCheck.Result.Online
             val status = if (online) InternetStatus.Online else InternetStatus.Offline
-            client.update(ClientState.Connected(hotspot, status, linkUp))
+            client.update(ClientState.Connected(hotspot, status, linkUp, link))
             delay(if (online) 10_000 else 3_000)
         }
     }
@@ -236,6 +276,7 @@ class TunnelVpnService : VpnService() {
     companion object {
         const val ACTION_STOP = "app.netshareplus.DISCONNECT"
         const val EXTRA_QR = "qr"
+        private const val WIFI_DIRECT_HOST = "192.168.49.1"
         private const val MTU = 8500
         private const val NOTIFICATION_ID = 2
     }
