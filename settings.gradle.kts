@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "NetSharePlus"
-include(":app")
+include(":shared", ":ui", ":androidApp", ":desktopApp")

@@ -74,7 +74,7 @@ Needs Android Studio (or the Android SDK) with SDK 37 and NDK `28.2.13676358`.
 git clone --recurse-submodules <repo-url>
 cd netshare-plus
 ./gradlew assembleDebug-internal      # or assembleRelease-pub
-adb install -r app/build/outputs/apk/debug-internal/*.apk
+adb install -r androidApp/build/outputs/apk/debug-internal/*.apk
 ./gradlew test
 ```
 
@@ -90,15 +90,47 @@ The native tunnel is built from a copy under `~/.gradle/netshare-native/`, becau
 ## Project layout
 
 ```
-app/src/main/java/app/netshareplus/
-├── domain/        models and repository interfaces (no Android imports)
-├── data/          proxy, hotspots, VPN client, settings
-├── presentation/  MVVM: activities, screens, viewmodels, theme
-├── util/          helpers and extensions
-└── di/            Koin modules
+shared/src/
+├── commonMain/    models, repository interfaces, formatting (no platform code)
+└── jvmShared/     proxy, site sniffing and logging, for Android and desktop
+ui/src/commonMain/   the screens, theme, view models, texts and icons of both apps
+androidApp/          hotspots, VPN, camera and permissions
+desktopApp/          Linux tunnel, sharing and settings
+iosApp/              empty app (setup only)
 design/            HTML design prototypes (v5 matches the app)
 docs/              design note and screenshots
 ```
+
+## Desktop
+
+**Linux** gets and shares internet. **Windows** can only share on the current network, and
+has not been run.
+
+- **Get internet:** enter the phone's Wi-Fi name and password (or join it yourself), then
+  Connect. It asks for your admin password and sends all traffic through the phone.
+  Disconnecting, closing or a crash restores your network.
+- **Share:** creates a Wi-Fi Direct network with a QR code, like the phone, and the computer
+  stays on its own Wi-Fi. Asks for your admin password. Without a Wi-Fi card it shares on the
+  current network instead.
+- Needs NetworkManager, `wpa_supplicant`, `pkexec`, `iw`, and `dnsmasq` for the hotspot.
+- `./gradlew :desktopApp:tunnelTest` tests the connection in a private network, without
+  admin rights.
+
+| Command | Result |
+|---|---|
+| `./gradlew :desktopApp:run` | run it |
+| `./gradlew :desktopApp:setupLinux` | install for your user into `~/.local`, with a menu entry |
+| `./gradlew :desktopApp:packageDeb` | `.deb` for Debian and Ubuntu |
+| `./gradlew :desktopApp:packageRpm` | `.rpm` (needs `rpmbuild`) |
+| `.\gradlew :desktopApp:packageMsi` or `packageExe` | Windows installer (run on Windows) |
+
+Installers are written to `desktopApp/build/compose/binaries/main/`.
+
+## iOS (setup only)
+
+`iosApp/` is an empty app linked to the shared code. It **cannot connect yet** and has
+never been built in Xcode. On a Mac: open `iosApp/iosApp.xcodeproj`, choose your team
+under Signing, and run.
 
 ## Status
 
