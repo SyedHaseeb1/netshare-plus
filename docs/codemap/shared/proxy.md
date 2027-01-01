@@ -8,34 +8,34 @@
 
 **`class ClientStats`** :22: per device `downloaded`, `uploaded`, `connections`, `lastSeen`.
 
-**`class ProxyServer(port, allowClient, allowTarget, log) : Closeable`** :37
+**`class ProxyServer(port, allowClient, allowTarget, log, portal) : Closeable`** :37
 
 Public:
 
 | Line | Member | Description |
 |---|---|---|
-| 43-45 | `clients`, `sites`, `blocked` | Stats by IP, site counters, blocked IPs |
-| 51 | `boundPort` | Real port (port 0 in tests) |
-| 53 | `start()` | Bind, accept loop on a cached thread pool |
-| 66 | `block(ip)` | Add to block list and close its sockets |
-| 72 | `dropConnections()` | Close every open socket |
-| 77 | `close()` | Server, connections, pool |
+| 44-46 | `clients`, `sites`, `blocked` | Stats by IP, site counters, blocked IPs |
+| 52 | `boundPort` | Real port (port 0 in tests) |
+| 54 | `start()` | Bind, accept loop on a cached thread pool |
+| 67 | `block(ip)` | Add to block list and close its sockets |
+| 73 | `dropConnections()` | Close every open socket |
+| 78 | `close()` | Server, connections, pool |
 
 Private:
 
 | Line | Function | Description |
 |---|---|---|
-| 83 | `serve(client)` | Refuse or count; first byte 5 = SOCKS, else HTTP |
-| 111 | `socks` | RFC 1928, no auth; CONNECT or UDP_ASSOCIATE; reply 5 = refused, 7 = unsupported command |
-| 133 | `udp` | UDP relay, lives as long as the control TCP connection; drops fragments and port 443; does not count DNS as a site |
-| 205 | `http` | CONNECT tunnel or rewritten plain request (strips `Proxy-*`, `Connection:`; adds `Connection: close`); 400 / 502 on errors |
-| 234 | `readHead` | Request head, max 32 KB |
-| 244 | `dial` | Resolve, filter by `allowTarget`, try each address (10 s) |
-| 266 | `relay` | Both directions; counts bytes; sniffs the site name if the target is a bare address |
-| 300 | `copy` | 32 KB pump, forwards before reporting, half-close |
-| 318 | `DataInputStream.readHost` | SOCKS address types 1, 3, 4 |
-| 325-333 | `skipFully`, `reply`, `shortBytes`, `writeText`, `quietlyClose` | Helpers |
-| 337 | companion | SOCKS_VERSION, CONNECT, DNS 53, QUIC 443, UDP_ASSOCIATE, BUFFER, DATAGRAM, MAX_HEAD, HANDSHAKE_TIMEOUT 15 s, CONNECT_TIMEOUT 10 s |
+| 84 | `serve(client)` | Refuse or count; first byte 5 = SOCKS, else HTTP |
+| 112 | `socks` | RFC 1928, no auth; CONNECT or UDP_ASSOCIATE; reply 5 = refused, 7 = unsupported command |
+| 134 | `udp` | UDP relay, lives as long as the control TCP connection; drops fragments and port 443; does not count DNS as a site |
+| 206 | `http` | A bare path (the server itself was asked) goes to `portal`, if set (:212-218). Else CONNECT tunnel or rewritten plain request (strips `Proxy-*`, `Connection:`; adds `Connection: close`); 400 / 502 on errors |
+| 242 | `readHead` | Request head, max 32 KB |
+| 252 | `dial` | Resolve, filter by `allowTarget`, try each address (10 s) |
+| 274 | `relay` | Both directions; counts bytes; sniffs the site name if the target is a bare address |
+| 308 | `copy` | 32 KB pump, forwards before reporting, half-close |
+| 326 | `DataInputStream.readHost` | SOCKS address types 1, 3, 4 |
+| 333-341 | `skipFully`, `reply`, `shortBytes`, `writeText`, `quietlyClose` | Helpers |
+| 345 | companion | SOCKS_VERSION, CONNECT, DNS 53, QUIC 443, UDP_ASSOCIATE, BUFFER, DATAGRAM, MAX_HEAD, HANDSHAKE_TIMEOUT 15 s, CONNECT_TIMEOUT 10 s |
 
 ## HostSniffer.kt
 
@@ -83,12 +83,12 @@ Callers: `DesktopSharing.watch`, `DesktopClient.connect`, `AndroidSharingReposit
 
 ## Portal.kt
 
-[File](../../../shared/src/jvmShared/kotlin/app/netshareplus/data/proxy/Portal.kt). `class Portal(app: File?, fileName: String)` :10: the page for devices without the app, served when a browser opens the proxy's own address (called from `ProxyServer.http`).
+[File](../../../shared/src/jvmShared/kotlin/app/netshareplus/data/proxy/Portal.kt). `class Portal(app: File?, fileName: String)` :11: the page for devices without the app, served when a browser opens the proxy's own address (called from `ProxyServer.http`).
 
 | Line | Member | Description |
 |---|---|---|
-| 12 | `serve` | `/netshare.id` answers the host check; `/netshare.apk` sends the app file, named with its version; other paths return the page; only GET and HEAD |
-| 33 | `page` | Picks steps from the User-Agent; offers the download on Android only |
+| 13 | `serve` | `/netshare.id` answers the host check; `/netshare.apk` sends the app file, named with its version; other paths return the page; only GET and HEAD |
+| 39 | `page` | Picks steps from the User-Agent; offers the download on Android only |
 
 Android passes its own APK (`AndroidSharingRepository.installableApk`); desktop passes the one it carries (`androidApp()` in `DesktopSharing.kt`, copied in by the `copyAndroidApp` Gradle task).
 

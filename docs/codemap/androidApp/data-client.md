@@ -10,12 +10,13 @@ Implements `ClientRepository` (`shared/.../domain/repository/ClientRepository.kt
 | Line | Function | What it does |
 |---|---|---|
 | 20 | `connect(hotspot)` | state `Connecting`, starts the foreground service with extra `qr` |
-| 25 | `disconnect()` | sends `ACTION_STOP` if connecting or connected; state `Idle` |
-| 32 | `fail(error)` | state `Failed` |
-| 37 | `update(state)` | called by the service |
-| 42 | `count(downloaded, uploaded)` | next `Traffic` reading |
-| 46 | `resetTraffic()` | zero |
-| 50 | `service()` (private) | intent for `TunnelVpnService` |
+| 26 | `connectCurrent(host)` | state `Connecting(ReachingPhone)`, starts the service with extra `host` (Wi-Fi already joined) |
+| 31 | `disconnect()` | sends `ACTION_STOP` if connecting or connected; state `Idle` |
+| 38 | `fail(error)` | state `Failed` |
+| 43 | `update(state)` | called by the service |
+| 48 | `count(downloaded, uploaded)` | next `Traffic` reading |
+| 52 | `resetTraffic()` | zero |
+| 56 | `service()` (private) | intent for `TunnelVpnService` |
 
 Used by: `HomeViewModel`, `TunnelVpnService`.
 
@@ -27,28 +28,28 @@ Joins the sharing phone's Wi-Fi and routes all traffic to its proxy.
 
 | Line | Function | What it does |
 |---|---|---|
-| 59 | `onStartCommand` | stop action or no valid QR: `finish(Idle)`; else foreground (type `SYSTEM_EXEMPTED` on API 34+), `join`, notification watcher |
-| 73 | `watchForNotification()` (private) | updates the notification from state and traffic |
-| 83 | `notification(state, traffic)` (private) | title by internet status, speeds and total |
-| 102 | `join(hotspot)` (private) | `release`, check Wi-Fi is on, `requestWifi` |
-| 112 | `requestWifi(hotspot)` (private) | `WifiNetworkSpecifier` request, 30 s timeout |
-| 121 | `.onAvailable` | first time starts `start()`; later rebinds the running tunnel to the new network |
-| 134 | `.onUnavailable` | no tunnel: `JoinFailed`; else `rejoin` |
-| 139 | `.onCapabilitiesChanged` | stores `link` via `ConnectionReader.of` |
-| 143 | `.onLost` | no tunnel: `WifiLost`; else `rejoin` |
-| 153 | `rejoin(hotspot)` (private) | marks offline, keeps the VPN, requests Wi-Fi again after 3 s |
-| 168 | `gateway(network)` (private) | DHCP server (API 30+) or IPv4 route gateway, 20 tries 200 ms apart, fallback 192.168.49.1 |
-| 180 | `start(requested, network)` (private) | resolve `AUTO_HOST`, probe proxy, establish VPN, write config, start native tunnel, then count traffic and check internet forever |
-| 187 | `probe()` (local) | `InternetCheck.viaProxy` on IO |
-| 249 | `release()` (private) | cancel jobs, stop tunnel, close VPN fd, unregister callback, unbind process |
-| 261 | `finish(state)` (private) | release, publish state, stop the service |
-| 269 | `onRevoke()` | `VpnRevoked` |
-| 271 | `onDestroy()` | release and cancel scope |
-| 276 | `companion object` | `ACTION_STOP = "app.netshareplus.DISCONNECT"`, `EXTRA_QR = "qr"`, `WIFI_DIRECT_HOST`, `MTU = 8500`, `NOTIFICATION_ID = 2` |
+| 59 | `onStartCommand` | reads extra `host` (a `Hotspot` with no name) or `qr`; stop action or neither: `finish(Idle)`; else foreground (type `SYSTEM_EXEMPTED` on API 34+), `join`, notification watcher |
+| 75 | `watchForNotification()` (private) | updates the notification from state and traffic |
+| 85 | `notification(state, traffic)` (private) | title by internet status, speeds and total |
+| 104 | `join(hotspot)` (private) | `release`, check Wi-Fi is on, `requestWifi` |
+| 114 | `requestWifi(hotspot)` (private) | Wi-Fi request, 30 s timeout; `WifiNetworkSpecifier` only when there is a name |
+| 126 | `.onAvailable` | first time starts `start()`; later rebinds the running tunnel to the new network |
+| 139 | `.onUnavailable` | no tunnel: `JoinFailed`; else `rejoin` |
+| 144 | `.onCapabilitiesChanged` | stores `link` via `ConnectionReader.of` |
+| 148 | `.onLost` | no tunnel: `WifiLost`; no name (auto-connect): `finish(Idle)`; else `rejoin` |
+| 163 | `rejoin(hotspot)` (private) | marks offline, keeps the VPN, requests Wi-Fi again after 3 s |
+| 178 | `gateway(network)` (private) | DHCP server (API 30+) or IPv4 route gateway, 20 tries 200 ms apart, fallback 192.168.49.1 |
+| 190 | `start(requested, network)` (private) | resolve `AUTO_HOST`, probe proxy, establish VPN, write config, start native tunnel, then count traffic and check internet forever |
+| 197 | `probe()` (local) | `InternetCheck.viaProxy` on IO |
+| 259 | `release()` (private) | cancel jobs, stop tunnel, close VPN fd, unregister callback, unbind process |
+| 271 | `finish(state)` (private) | release, publish state, stop the service |
+| 279 | `onRevoke()` | `VpnRevoked` |
+| 281 | `onDestroy()` | release and cancel scope |
+| 286 | `companion object` | `ACTION_STOP = "app.netshareplus.DISCONNECT"`, `EXTRA_QR = "qr"`, `EXTRA_HOST = "host"`, `WIFI_DIRECT_HOST`, `MTU = 8500`, `NOTIFICATION_ID = 2` |
 
-VPN settings (193-202): address 198.18.0.1/32, route 0.0.0.0/0 (no IPv6 added), DNS 1.1.1.1 and 8.8.8.8, own package excluded.
+VPN settings (203-212): address 198.18.0.1/32, route 0.0.0.0/0 (no IPv6 added), DNS 1.1.1.1 and 8.8.8.8, own package excluded.
 
-Errors: `WifiOff` (105), `JoinFailed` (136), `WifiLost` (145), `PhoneUnreachable` (189), `VpnRefused` (203), `EngineFailed` (220), `VpnRevoked` (269). `NotOurCode` and `VpnDenied` come from the UI side.
+Errors: `WifiOff` (107), `JoinFailed` (141), `WifiLost` (151), `PhoneUnreachable` (199), `VpnRefused` (213), `EngineFailed` (230), `VpnRevoked` (279). `NotOurCode` and `VpnDenied` come from the UI side.
 
 Depends on: `Hotspot.fromQrText` (`shared/.../domain/model/Hotspot.kt:18`), `InternetCheck.viaProxy` (`shared/.../data/proxy/InternetCheck.kt:19`), `ConnectionReader`, `TunnelNative`, `ongoingNotification`, `AppLog`.
 
@@ -64,6 +65,14 @@ JNI bridge to hev-socks5-tunnel.
 
 Used only by `TunnelVpnService`. The package and class name must match the `-DPKGNAME` / `-DCLSNAME` flags in `androidApp/build.gradle.kts:75`: update both when renaming or moving this class.
 
-## NetShareWifi.kt
+## [NetShareWifi.kt](../../../androidApp/src/main/java/app/netshareplus/data/client/NetShareWifi.kt)
+Finds a NetShare+ host on the Wi-Fi the phone is already on. Singleton, driven by `AndroidPlatform.ConnectToNetShareWifi` while the app is open.
 
-[File](../../../androidApp/src/main/java/app/netshareplus/data/client/NetShareWifi.kt). Finds a NetShare+ host on the Wi-Fi already joined: `find` (each join offered once), `markUsed`. Driven by `AndroidPlatform.ConnectToNetShareWifi` while the app is open, which calls `AndroidClientRepository.connectCurrent(host)`; `TunnelVpnService` then uses that Wi-Fi (`EXTRA_HOST`, no network specifier) and disconnects when it is lost.
+- `class NetShareWifi(context)` (15)
+
+| Line | Function | What it does |
+|---|---|---|
+| 20 | `suspend find(): String?` | for each Wi-Fi not yet used, asks its router with `isNetShareHost` on port 8282; each join is offered once |
+| 34 | `markUsed()` | called while connected, so disconnecting is not undone at once |
+| 39 | `wifiNetworks()` (private) | Wi-Fi networks that are not VPNs |
+| 45 | `router(network)` (private) | DHCP server (API 30+) or IPv4 route gateway |

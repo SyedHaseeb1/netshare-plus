@@ -19,18 +19,18 @@
 
 ## hotspot.sh
 
-[File](../../../desktopApp/src/main/resources/hotspot.sh). Args: Wi-Fi card, name, frequency; password is the first stdin line. Prints `ready <device>`. Caller: `DesktopSharing.makeHotspot`. Needs `busctl`, `iw`, `nmcli`, `ip`, `dnsmasq`, wpa_supplicant over D-Bus.
+[File](../../../desktopApp/src/main/resources/hotspot.sh). Args: Wi-Fi card, name, frequency; password is the first stdin line. Prints `ready <device>`. Caller: `DesktopSharing.makeHotspot`. Needs `busctl`, `iw`, `nmcli`, `ip`, `dnsmasq`, wpa_supplicant over D-Bus; `nft` is optional (captive portal).
 
 | Lines | Function or step |
 |---|---|
 | 16-22 | `fail`, `call` (busctl), `path_of` (interface object), `broadcasting`, `reload_messages` |
 | 25-29 | `hide_start` / `show_start`: temporarily block the `GroupStarted` D-Bus signal so NetworkManager does not remove the group |
-| 31-43 | `cleanup` and traps |
-| 45-48 | Remove leftovers |
-| 51-53 | Tell NetworkManager not to manage `p2p-<card>-*` |
-| 55-63 | `AddPersistentGroup`, `GroupAdd` on the chosen frequency |
-| 64-73 | Wait for the new device to broadcast |
-| 75-end | Address 192.168.49.1/24; captive portal: `portal_rules`/`remove_portal` (`nft` table `netshare_portal`, port 80 to 8282), `start_dnsmasq`, `serve_addresses` (DHCP, and DNS answering every name with the host; plain DHCP if that fails). The block between `portal-begin` and `portal-end` is run by `tunnel-test.sh` |
-| 87-88 | `ready`, wait |
+| 31-44 | `cleanup` and traps |
+| 46-49 | Remove leftovers |
+| 52-54 | Tell NetworkManager not to manage `p2p-<card>-*` |
+| 56-64 | `AddPersistentGroup`, `GroupAdd` on the chosen frequency |
+| 65-74 | Wait for the new device to broadcast |
+| 76-121 | Address 192.168.49.1/24; captive portal: `portal_rules`/`remove_portal` (`nft` table `netshare_portal`, port 80 to 8282), `start_dnsmasq`, `serve_addresses` (DHCP, and DNS answering every name with the host; plain DHCP if that fails). The block between `portal-begin` and `portal-end` is run by `tunnel-test.sh` |
+| 122-123 | `ready`, wait |
 
 Files it touches while running: `/run/NetworkManager/conf.d/90-netshare.conf`, `/etc/dbus-1/system.d/netshare.conf`.

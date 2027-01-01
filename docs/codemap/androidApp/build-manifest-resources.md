@@ -60,9 +60,9 @@ No receivers or providers are declared in this manifest.
 
 | String | Used in |
 |---|---|
-| `app_name` | manifest, `TunnelVpnService.kt:194` |
-| `connecting`, `internet_checking`, `notification_online`, `no_internet`, `reconnecting` | `TunnelVpnService.kt:86-90` |
-| `notification_vpn_starting`, `notification_vpn_stats`, `disconnect` | `TunnelVpnService.kt:93-99` |
+| `app_name` | manifest, `TunnelVpnService.kt:204` |
+| `connecting`, `internet_checking`, `notification_online`, `no_internet`, `reconnecting` | `TunnelVpnService.kt:88-92` |
+| `notification_vpn_starting`, `notification_vpn_stats`, `disconnect` | `TunnelVpnService.kt:95-101` |
 | `notification_paused`, `no_internet_here`, `notification_sharing` | `ShareService.kt:73-75` |
 | `notification_share_stats`, plural `devices_active`, `stop_sharing` | `ShareService.kt:79-85` |
 | `notification_channel` | `util/Notifications.kt:19` |

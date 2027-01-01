@@ -1,5 +1,8 @@
 package app.netshareplus.desktop
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import org.jetbrains.compose.resources.decodeToImageBitmap
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -56,6 +59,7 @@ fun main() {
         Window(
             onCloseRequest = ::exitApplication,
             title = "NetShare+",
+            icon = remember { appIcon() },
             state = rememberWindowState(size = DpSize(430.dp, 860.dp)), // the phone layout
         ) {
             val main = koinViewModel<MainViewModel>()
@@ -91,3 +95,9 @@ class DesktopVpn : VpnRepository {
         }
     }.flowOn(Dispatchers.IO)
 }
+
+/** The same drawing as the Android app's icon. */
+private fun appIcon() = BitmapPainter(
+    requireNotNull(object {}.javaClass.getResourceAsStream("/icon.png")).use { it.readBytes() }.decodeToImageBitmap(),
+)
+

@@ -35,19 +35,19 @@ Turns Android network properties into `LinkInfo` (`shared/.../domain/model/LinkI
   - `active(context)` (14): the current default network; `LinkType.None` if there is none
   - `of(caps, wifi)` (23): type (Wifi, Mobile, Ethernet, Other), VPN flag, and for Wi-Fi only the frequency, signal (-126..-1 dBm) and link speed
 
-Used by: `AndroidSharingRepository.kt:159` (upstream), `TunnelVpnService.kt:140` (link to the sharing phone).
+Used by: `AndroidSharingRepository.kt:163` (upstream), `TunnelVpnService.kt:145` (link to the sharing phone).
 
 ## [util/Notifications.kt](../../../androidApp/src/main/java/app/netshareplus/util/Notifications.kt)
 - `Service.ongoingNotification(title, text, stopLabel, stopAction): Notification` (16): creates low-importance channel `running`; tapping opens the launcher activity; the action button sends `stopAction` back to the same service
 - `Notification.Builder.setForegroundServiceBehavior31()` (39, private): show immediately on API 31+
 
-Used by: `ShareService.kt:70`, `TunnelVpnService.kt:99`.
+Used by: `ShareService.kt:70`, `TunnelVpnService.kt:101`.
 
 ## SharedPreferences files
 
 | Name | Written at | Content |
 |---|---|---|
 | `settings` | `data/PrefsSettingsRepository.kt:13` | theme, palette, options, custom hotspot name and password |
-| `hotspot` | `data/share/AndroidSharingRepository.kt:211` | generated `ssid` and `password` |
-| `manual` | `presentation/AndroidPlatform.kt:53` | hand-typed join fields `name`, `password`, `full` |
-| `prompts` | `presentation/AndroidPlatform.kt:76` | `background`: battery question already asked |
+| `hotspot` | `data/share/AndroidSharingRepository.kt:220` | generated `ssid` and `password` |
+| `manual` | `presentation/AndroidPlatform.kt:63` | hand-typed join fields `name`, `password`, `full` |
+| `prompts` | `presentation/AndroidPlatform.kt:86` | `background`: battery question already asked |

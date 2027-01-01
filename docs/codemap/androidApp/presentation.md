@@ -16,33 +16,34 @@ Launcher activity, `singleTop`.
     - provides `LocalPlatform` = `AndroidPlatform`, wraps `AppRoot` in `NetShareTheme` (49-54)
 
 ## [PortraitScanActivity.kt](../../../androidApp/src/main/java/app/netshareplus/presentation/activities/PortraitScanActivity.kt)
-- `class PortraitScanActivity : CaptureActivity` (6): ZXing scanner, declared portrait in the manifest. Launched from `AndroidPlatform.kt:146`.
+- `class PortraitScanActivity : CaptureActivity` (6): ZXing scanner, declared portrait in the manifest. Launched from `AndroidPlatform.kt:196`.
 
 ## [AndroidPlatform.kt](../../../androidApp/src/main/java/app/netshareplus/presentation/AndroidPlatform.kt)
 Implements `Platform` (`ui/src/commonMain/kotlin/app/netshareplus/presentation/Platform.kt:11`): permissions, camera and system settings screens.
 
-- `class AndroidPlatform(context) : Platform` (51)
+- `class AndroidPlatform(context) : Platform` (61)
 
 | Line | Member | What it does |
 |---|---|---|
-| 53 | `manual` (private) | SharedPreferences `manual` |
-| 55-57 | `versionName`, `versionCode`, `buildTime` | from `BuildConfig` |
-| 58-60 | `options`, `canScan`, `showsVpn` | all `Option` entries, true, true |
-| 62 | `log(message)` | `AppLog.add` |
-| 64 | `qr(text)` | `qrBitmap` as `ImageBitmap` |
-| 67 | `saved(key)` | reads any stored type as a string (older builds stored `full` as a boolean) |
-| 69 | `save(key, value)` | writes a string |
-| 72 | `OnAppStart()` | once (flag `background` in prefs `prompts`), asks to run in background |
-| 85 | `rememberStartSharing(start, denied)` | API 33+: `NEARBY_WIFI_DEVICES` and `POST_NOTIFICATIONS`; below: fine and coarse location. Only the first decides `start` or `denied` |
-| 100 | `SharingSetup(sharing)` | card to allow background running, plus Autostart button on Xiaomi; hidden once allowed. Rechecked on resume. The `sharing` argument is unused |
-| 121 | `rememberJoiner(viewModel)` | returns `Joiner(scan, connect, openWifiSettings)` |
+| 63 | `manual` (private) | SharedPreferences `manual` |
+| 65-67 | `versionName`, `versionCode`, `buildTime` | from `BuildConfig` |
+| 68-70 | `options`, `canScan`, `showsVpn` | all `Option` entries, true, true |
+| 72 | `log(message)` | `AppLog.add` |
+| 74 | `qr(text)` | `qrBitmap` as `ImageBitmap` |
+| 77 | `saved(key)` | reads any stored type as a string (older builds stored `full` as a boolean) |
+| 79 | `save(key, value)` | writes a string |
+| 82 | `OnAppStart()` | once (flag `background` in prefs `prompts`), asks to run in background; then `ConnectToNetShareWifi` |
+| 97 | `ConnectToNetShareWifi()` (private) | while resumed, every 3 s: if on a NetShare+ Wi-Fi and neither sharing nor connected, asks VPN consent if needed and calls `connectCurrent` |
+| 135 | `rememberStartSharing(start, denied)` | API 33+: `NEARBY_WIFI_DEVICES` and `POST_NOTIFICATIONS`; below: fine and coarse location. Only the first decides `start` or `denied` |
+| 150 | `SharingSetup(sharing)` | card to allow background running, plus Autostart button on Xiaomi; hidden once allowed. Rechecked on resume. The `sharing` argument is unused |
+| 171 | `rememberJoiner(viewModel)` | returns `Joiner(scan, connect, openWifiSettings)` |
 
 Local functions inside `rememberJoiner`:
-- `connectTo(hotspot)` (130): VPN consent if needed, then `viewModel.connect`; the chosen hotspot is saved as QR text across recreation
-- `openScanner()` (140): QR only, portrait activity
-- `wifiOff()` (151): fails with `ClientError.WifiOff` when Wi-Fi is off
+- `connectTo(hotspot)` (180): VPN consent if needed, then `viewModel.connect`; the chosen hotspot is saved as QR text across recreation
+- `openScanner()` (190): QR only, portrait activity
+- `wifiOff()` (201): fails with `ClientError.WifiOff` when Wi-Fi is off
 
-Used by: `MainActivity.kt:49`; consumed by screens through `LocalPlatform` (`AppRoot.kt:84`, `HomeScreen.kt:98`, `:119`, `:216`, `SettingsScreen.kt:56-64`).
+Used by: `MainActivity.kt:49`; consumed by screens through `LocalPlatform` (`AppRoot.kt:84`, `HomeScreen.kt:98`, `:119`, `:223`, `SettingsScreen.kt:56-64`).
 
 ## [Background.kt](../../../androidApp/src/main/java/app/netshareplus/presentation/helpers/Background.kt)
 Top-level functions only.
@@ -54,10 +55,10 @@ Top-level functions only.
 | 31 | `isXiaomi` | manufacturer check |
 | 34 | `Context.openAutostartSettings()` | MIUI Autostart page, else app details |
 
-Used by: `AndroidPlatform.kt` (77-113).
+Used by: `AndroidPlatform.kt` (87-163).
 
 ## [QrImage.kt](../../../androidApp/src/main/java/app/netshareplus/presentation/helpers/QrImage.kt)
-- `qrBitmap(text): Bitmap` (9): ZXing QR at one pixel per module. Used by `AndroidPlatform.kt:64`.
+- `qrBitmap(text): Bitmap` (9): ZXing QR at one pixel per module. Used by `AndroidPlatform.kt:74`.
 
 ## [fragments/README.md](../../../androidApp/src/main/java/app/netshareplus/presentation/fragments/README.md)
 Placeholder: there are no fragments, the screens are Compose.

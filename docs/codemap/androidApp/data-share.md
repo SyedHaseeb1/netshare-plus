@@ -5,35 +5,36 @@
 ## [AndroidSharingRepository.kt](../../../androidApp/src/main/java/app/netshareplus/data/share/AndroidSharingRepository.kt)
 Implements `SharingRepository` (`shared/.../domain/repository/SharingRepository.kt:9`). Owns the hotspot and the proxy.
 
-- `class AndroidSharingRepository(context, settings)` (34)
-- State: `state` (49), `devices` (51), `traffic` (53), `sites` (55). Fields: `group` (39), `localHotspot` (40), `proxy` (41), `network` (45), `job` (46)
+- `class AndroidSharingRepository(context, settings)` (37)
+- State: `state` (52), `devices` (54), `traffic` (56), `sites` (58). Fields: `group` (42), `localHotspot` (43), `proxy` (44), `network` (48), `job` (49)
 
 | Line | Function | What it does |
 |---|---|---|
-| 57 | `clearSites()` | clears the proxy's site list and the flow |
-| 62 | `start()` | ignores if starting or on; starts `ShareService`, creates the network, starts `ProxyServer`, launches the three loops |
-| 92 | `stop()` | `shutDown`, state `Off` |
-| 98 | `setBlocked(ip, blocked)` | `ProxyServer.block` or removes from `blocked`; updates the device list |
-| 104 | `fail(error)` (private) | shut down, state `Failed` |
-| 110 | `shutDown()` (private) | cancel job, close proxy, remove both networks, reset flows |
-| 126 | `createNetwork()` (private) | Wi-Fi on: Wi-Fi Direct group (gateway 192.168.49.1/24). Wi-Fi off: local-only hotspot |
-| 146 | `keepNetworkUp()` (private) | every 3 s recreates a lost network; publishes upstream info and hotspot frequency |
-| 167 | `watchInternet()` (private) | `InternetCheck.direct()`; 10 s when online, 3 s when not |
-| 179 | `publishStats(server)` (private) | every second: devices (online = open connection or seen within 30 s, not blocked), sites, traffic |
-| 200 | `isOn(option)` (private) | settings option lookup |
-| 203 | `isOnHotspot(address)` (private) | proxy client filter: loopback or inside the hotspot subnet (`inSubnet`, `shared/.../util/Subnet.kt:6`) |
-| 210 | `directHotspot()` (private) | `DIRECT-ns-` + 4 random chars and a 10-char password made once and reused; custom values override |
-| 220 | `random(length)` (private) | `SecureRandom` over an alphabet without easily confused characters |
+| 60 | `clearSites()` | clears the proxy's site list and the flow |
+| 65 | `start()` | ignores if starting or on; starts `ShareService`, creates the network, starts `ProxyServer`, launches the three loops |
+| 96 | `stop()` | `shutDown`, state `Off` |
+| 102 | `setBlocked(ip, blocked)` | `ProxyServer.block` or removes from `blocked`; updates the device list |
+| 108 | `fail(error)` (private) | shut down, state `Failed` |
+| 114 | `shutDown()` (private) | cancel job, close proxy, remove both networks, reset flows |
+| 130 | `createNetwork()` (private) | Wi-Fi on: Wi-Fi Direct group (gateway 192.168.49.1/24). Wi-Fi off: local-only hotspot |
+| 150 | `keepNetworkUp()` (private) | every 3 s recreates a lost network; publishes upstream info and hotspot frequency |
+| 171 | `watchInternet()` (private) | `InternetCheck.direct()`; 10 s when online, 3 s when not |
+| 183 | `publishStats(server)` (private) | every second: devices (online = open connection or seen within 30 s, not blocked), sites, traffic |
+| 205 | `installableApk()` (private) | this app's APK for the setup page; null for a split install |
+| 209 | `isOn(option)` (private) | settings option lookup |
+| 212 | `isOnHotspot(address)` (private) | proxy client filter: loopback or inside the hotspot subnet (`inSubnet`, `shared/.../util/Subnet.kt:6`) |
+| 219 | `directHotspot()` (private) | `DIRECT-ns-` + 4 random chars and a 10-char password made once and reused; custom values override |
+| 229 | `random(length)` (private) | `SecureRandom` over an alphabet without easily confused characters |
 
 Nested types:
-- `private class Network(hotspot, gateway, prefixLength, direct)` (225). This is not `android.net.Network`
-- `private class Created(network?, error?)` (227)
-- `private companion object` (229): `DIRECT_HOST` (230), `PORT = 8282` (231), `ONLINE_WINDOW` (232), `ALPHABET` (233)
+- `private class Network(hotspot, gateway, prefixLength, direct)` (234). This is not `android.net.Network`
+- `private class Created(network?, error?)` (236)
+- `private companion object` (238): `DIRECT_HOST` (239), `PORT = 8282` (240), `ONLINE_WINDOW` (241), `ALPHABET` (242)
 
-Proxy arguments (72-77): `allowClient = isOnHotspot`; `allowTarget` rejects loopback, wildcard and link-local; log lines starting "connection from" are dropped. A start `IOException` becomes `ShareError.PortInUse` (81).
+Proxy arguments (75-81): `allowClient = isOnHotspot`; `allowTarget` rejects loopback, wildcard and link-local; log lines starting "connection from" are dropped; `portal` is a `Portal` serving `installableApk()` as `netshare-plus-<versionName>.apk`. A start `IOException` becomes `ShareError.PortInUse` (85).
 
 Used by: `HomeViewModel`, `MainViewModel`, `DevicesViewModel`, `SitesViewModel`, [ShareService](#shareservicekt).
-Depends on: `ProxyServer` (`shared/src/jvmShared/kotlin/app/netshareplus/data/proxy/ProxyServer.kt:37`; `start` 53, `block` 66, `close` 77, `clients` 43, `sites` 44, `blocked` 45), `InternetCheck` (`.../proxy/InternetCheck.kt:9`), `ConnectionReader`, `SettingsRepository`.
+Depends on: `ProxyServer` (`shared/src/jvmShared/kotlin/app/netshareplus/data/proxy/ProxyServer.kt:37`; `start` 54, `block` 67, `close` 78, `clients` 44, `sites` 45, `blocked` 46), `InternetCheck` (`.../proxy/InternetCheck.kt:9`), `ConnectionReader`, `SettingsRepository`.
 
 ## [WifiDirectGroup.kt](../../../androidApp/src/main/java/app/netshareplus/data/share/WifiDirectGroup.kt)
 The Wi-Fi Direct group other devices join like normal Wi-Fi.
@@ -70,4 +71,4 @@ Foreground service (`connectedDevice`) that keeps sharing alive in the backgroun
   - `onDestroy()` (90): cancels the scope, releases locks
   - `companion object` (97): `NOTIFICATION_ID = 1`, `ACTION_STOP = "app.netshareplus.STOP_SHARING"`
 
-Started by `AndroidSharingRepository.kt:66`.
+Started by `AndroidSharingRepository.kt:69`.

@@ -31,4 +31,4 @@ JNI glue is upstream `src/hev-jni.c`. `JNI_OnLoad` (line 74) finds the class `PK
 A true result from start means the thread was created, not that the tunnel came up.
 
 ## Config we pass
-Written by `data/client/TunnelVpnService.kt:206-217` to `cacheDir/tunnel.yml`: `tunnel.mtu` 8500, `tunnel.ipv4` 198.18.0.1, `socks5.address` and `socks5.port` of the sharing phone, `socks5.udp: 'udp'`. The file descriptor is the one from `VpnService.Builder.establish()`.
+Written by `data/client/TunnelVpnService.kt:216-227` to `cacheDir/tunnel.yml`: `tunnel.mtu` 8500, `tunnel.ipv4` 198.18.0.1, `socks5.address` and `socks5.port` of the sharing phone, `socks5.udp: 'udp'`. The file descriptor is the one from `VpnService.Builder.establish()`.

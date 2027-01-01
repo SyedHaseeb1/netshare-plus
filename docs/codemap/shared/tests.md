@@ -26,4 +26,4 @@
 
 ## PortalTest.kt
 
-[File](../../../shared/src/jvmSharedTest/kotlin/app/netshareplus/data/PortalTest.kt). class :12: page per platform, full APK download, no download without an app, refused devices.
+[File](../../../shared/src/jvmSharedTest/kotlin/app/netshareplus/data/PortalTest.kt). class :15; `offersTheAppToAndroid` :37, `tellsOtherDevicesHowToSetTheProxy` :46, `sendsTheWholeAppFile` :63, `namesTheDownloadAsAsked` :73, `offersNoDownloadWithoutAnApp` :79, `isRecognisedAsANetShareHost` :86, `otherServersAreNotMistakenForAHost` :91, `refusesDevicesThatAreNotAllowed` :99.

@@ -24,9 +24,9 @@
 | 84 | `private Title` | Heading and subtitle |
 | 90 | `private SharePane` | Orb, status, errors, `SharingSetup`, internet line, QR button, upstream/hotspot card with channel mismatch warning (:133), `TrafficCard` |
 | 144 | `private InternetLine(status, offlineText)` | Checking / Online / Offline dot and text |
-| 169 | `private QrSheet(hotspot, temporaryName, onClose)` | Bottom sheet: QR image, or manual Wi-Fi and proxy details; no QR if ssid empty |
-| 212 | `private JoinPane` | `ClientState` switch: Idle/Failed :224, Connecting :241, Connected :254 |
-| 270 | `private ManualJoin(open, onOpen, onConnect)` | Name (with or without `DIRECT-ns-` prefix) and password; remembered through `platform.saved/save`; desktop may leave name empty (:282) |
+| 169 | `private QrSheet(hotspot, temporaryName, onClose)` | Bottom sheet with three choices: app QR, Other device (Wi-Fi and proxy details, setup page address), No app yet (QR of `http://host:port`); no QR or choices if ssid empty |
+| 219 | `private JoinPane` | `ClientState` switch: Idle/Failed :231, Connecting :248, Connected :261 |
+| 277 | `private ManualJoin(open, onOpen, onConnect)` | Name (with or without `DIRECT-ns-` prefix) and password; remembered through `platform.saved/save`; desktop may leave name empty (:289) |
 
 ## DevicesScreen.kt
 

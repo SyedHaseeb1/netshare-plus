@@ -61,9 +61,23 @@ tasks.named("processResources") { dependsOn(copyAndroidApp) }
 
 val appName = "netshare-plus"
 
+// Packaging needs jpackage, which Android Studio's own JDK leaves out. When Gradle runs on such a
+// JDK, a full one of the same Java version is used for the desktop app instead.
+fun packagingJdk(): String? {
+    val current = File(System.getProperty("java.home"))
+    if (File(current, "bin/jpackage").exists() || File(current, "bin/jpackage.exe").exists()) return null
+    return runCatching {
+        javaToolchains.launcherFor {
+            languageVersion.set(JavaLanguageVersion.of(JavaVersion.current().majorVersion))
+            vendor.set(JvmVendorSpec.ADOPTIUM)
+        }.get().metadata.installationPath.asFile.path
+    }.getOrNull()
+}
+
 compose.desktop {
     application {
         mainClass = "app.netshareplus.desktop.MainKt"
+        packagingJdk()?.let { javaHome = it }
         jvmArgs += "--enable-native-access=ALL-UNNAMED" // the drawing library loads native code
         nativeDistributions {
             // An installer can only be built on its own system: .msi and .exe need Windows.
@@ -73,10 +87,12 @@ compose.desktop {
             packageVersion = "0.2.0"
             description = "Get internet from a phone running NetShare+"
             linux {
+                iconFile.set(file("src/main/resources/icon.png"))
                 shortcut = true
                 menuGroup = "Network"
             }
             windows {
+                iconFile.set(file("icons/icon.ico"))
                 shortcut = true
                 menu = true
                 dirChooser = true
@@ -104,6 +120,10 @@ tasks.register("setupLinux") {
         val code = ProcessBuilder("cp", "-a", image.get().asFile.path, target.apply { parentFile.mkdirs() }.path)
             .inheritIO().start().waitFor()
         check(code == 0) { "cp failed with code $code" }
+        // By theme name, because GNOME keeps showing a cached picture for a file path it has seen.
+        val icons = File(root.get(), "share/icons/hicolor")
+        File(target, "lib/$appName.png").copyTo(File(icons, "512x512/apps/$appName.png"), overwrite = true)
+        icons.setLastModified(System.currentTimeMillis()) // tells running desktops to look again
         val entry = File(root.get(), "share/applications/$appName.desktop")
         entry.parentFile.mkdirs()
         entry.writeText(
@@ -113,9 +133,10 @@ tasks.register("setupLinux") {
             Name=NetShare+
             Comment=Get internet from a phone
             Exec="${target.path}/bin/$appName"
-            Icon=${target.path}/lib/$appName.png
+            Icon=$appName
             Categories=Network;
             Terminal=false
+            StartupWMClass=app-netshareplus-desktop-MainKt
             """.trimIndent() + "\n",
         )
         logger.lifecycle("Installed to ${target.path}")

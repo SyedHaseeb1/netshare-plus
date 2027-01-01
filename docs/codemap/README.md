@@ -39,6 +39,7 @@ iosApp      --> shared.framework
 | Models, repository interfaces | [shared/domain](shared/domain.md) |
 | HTTP/SOCKS proxy, UDP, site names | [shared/proxy](shared/proxy.md) |
 | Setup page and app download for devices without the app | [shared/proxy](shared/proxy.md) |
+| Auto-connect on a NetShare+ Wi-Fi (Android) | [androidApp/receiving](androidApp/data-client.md) |
 | Logging | [shared/util](shared/util.md) |
 | Hotspot creation and sharing (Android) | [androidApp/sharing](androidApp/data-share.md) |
 | VPN tunnel, reconnect (Android) | [androidApp/receiving](androidApp/data-client.md) |

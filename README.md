@@ -23,12 +23,14 @@ Design previews, rendered from [`design/v5.html`](design/v5.html) with sample da
 - **Share internet** over your own Wi-Fi network, from Wi-Fi or mobile data
 - **Your own network name and password** (Settings, used while Wi-Fi is on)
 - **QR connect:** the other phone joins and turns on VPN mode by itself
+- **Auto-connect:** an open NetShare+ on a NetShare+ Wi-Fi connects without a scan
+- **Setup page** for devices without the app, with the Android app to download
 - **Other devices** (laptop, TV) can join by hand and set a proxy
 - **Live view:** speeds, session peaks, a traffic graph and the session total
 - **Internet check:** green when the internet works, red when it does not
 - **Devices list** with per-device usage and blocking
 - **Sites list:** data and connections per site, grouped (for example all YouTube addresses together)
-- **Stays connected:** the receiving phone rejoins after a Wi-Fi drop; only *Disconnect* ends it
+- **Stays connected:** after a QR or typed join, the receiving phone rejoins after a Wi-Fi drop; only *Disconnect* ends it (an auto-connected session ends when that Wi-Fi is lost)
 - Light, dark and system themes in Violet, Emerald or Gold
 
 ## How to use
@@ -69,7 +71,7 @@ To share mobile data, turn mobile data on. Wi-Fi may be on or off.
 ```
 
 - The sharing phone creates the hotspot and runs a proxy for SOCKS5 (TCP and UDP) and HTTP on one port.
-- The receiving phone joins with `WifiNetworkSpecifier` and runs a local `VpnService`. [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel) turns its traffic into SOCKS5.
+- The receiving phone joins with `WifiNetworkSpecifier` (or uses the Wi-Fi it is already on) and runs a local `VpnService`. [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel) turns its traffic into SOCKS5.
 
 ## Build
 
@@ -92,18 +94,62 @@ In Android Studio, pick the version under **Build Variants**.
 
 The native tunnel is built from a copy under `~/.gradle/netshare-native/`, because `ndk-build` fails on paths with spaces.
 
+### Export all builds
+
+```bash
+# Android (both APKs and the release bundle)
+./gradlew assembleDebug-internal assembleRelease-pub bundleRelease-pub
+
+# Desktop, on Linux
+./gradlew :desktopApp:createDistributable          # app folder
+./gradlew :desktopApp:packageUberJarForCurrentOS   # single .jar, needs Java
+./gradlew :desktopApp:packageDeb                   # needs dpkg-deb and fakeroot
+./gradlew :desktopApp:packageRpm                   # needs rpmbuild
+./gradlew :desktopApp:setupLinux                   # installs for your user
+
+# Desktop, on Windows
+.\gradlew :desktopApp:packageMsi :desktopApp:packageExe
+
+# iOS framework only, on macOS
+./gradlew :shared:linkReleaseFrameworkIosArm64 :shared:linkReleaseFrameworkIosSimulatorArm64
+```
+
+| Build | Output |
+|---|---|
+| Debug APK | `androidApp/build/outputs/apk/debug-internal/netshare-plus-0.2-debug-internal.apk` |
+| Release APK | `androidApp/build/outputs/apk/release-pub/netshare-plus-0.2-release-pub.apk` |
+| Release bundle | `androidApp/build/outputs/bundle/release-pub/androidApp-release-pub.aab` |
+| App folder | `desktopApp/build/compose/binaries/main/app/netshare-plus/` |
+| Jar | `desktopApp/build/compose/jars/netshare-plus-linux-x64-0.2.0.jar` |
+| `.deb` | `desktopApp/build/compose/binaries/main/deb/netshare-plus_0.2.0_amd64.deb` |
+| `.rpm`, `.msi`, `.exe` | `desktopApp/build/compose/binaries/main/rpm/`, `msi/`, `exe/` |
+| `setupLinux` | `~/.local/share/netshare-plus/` and `~/.local/share/applications/netshare-plus.desktop` |
+| iOS framework | `shared/build/bin/<target>/releaseFramework/Shared.framework` |
+
+- The desktop packages need `jpackage`, which Android Studio's JDK lacks. The build then uses an
+  installed Temurin JDK of the same version. If you still see `'jpackage' is missing`, install one or
+  run with a full JDK: `JAVA_HOME=/path/to/jdk ./gradlew --no-daemon ...`
+- On Linux `packageMsi` and `packageExe` are skipped and produce nothing.
+- The Windows build is untested, and probably fails now that the desktop app builds the Android
+  app with Unix commands (`cp`, `ndk-build`).
+- iOS has no installable export: the app cannot connect yet and has not been built in Xcode.
+
+Checked on Linux: the Android command, app folder, jar, `.deb` and `setupLinux` (into a
+temporary folder) built. `.rpm` failed here for lack of `rpmbuild`. The Windows and macOS
+commands have only been checked as task names.
+
 ## Project layout
 
 ```
 shared/src/
 ├── commonMain/    models, repository interfaces, formatting (no platform code)
-└── jvmShared/     proxy, site sniffing and logging, for Android and desktop
+└── jvmShared/     proxy, setup page, site sniffing and logging, for Android and desktop
 ui/src/commonMain/   the screens, theme, view models, texts and icons of both apps
 androidApp/          hotspots, VPN, camera and permissions
-desktopApp/          Linux tunnel, sharing and settings
+desktopApp/          Linux tunnel, sharing and settings; bundles the Android app
 iosApp/              empty app (setup only)
 design/            HTML design prototypes (v5 matches the app)
-docs/              design note and screenshots
+docs/              design note, code map and screenshots
 ```
 
 ## Desktop
@@ -116,10 +162,13 @@ has not been run.
   Disconnecting, closing or a crash restores your network.
 - **Share:** creates a Wi-Fi Direct network with a QR code, like the phone, and the computer
   stays on its own Wi-Fi. Asks for your admin password. Without a Wi-Fi card it shares on the
-  current network instead.
+  current network instead. With `nft`, devices that join its network get the setup page by
+  themselves.
 - Needs NetworkManager, `wpa_supplicant`, `pkexec`, `iw`, and `dnsmasq` for the hotspot.
 - `./gradlew :desktopApp:tunnelTest` tests the connection in a private network, without
-  admin rights.
+  admin rights (needs `dnsmasq`, `nft`, `dig` and `curl`).
+- The desktop build includes the Android `release-pub` APK, so it needs the Android SDK and
+  NDK too.
 
 | Command | Result |
 |---|---|
@@ -150,6 +199,7 @@ under Signing, and run.
 ## Limits and safety
 
 - The proxy has **no password**. Only devices on the hotspot can use it, so share the QR code with people you trust.
+- The open app connects **without asking** to any Wi-Fi whose router answers as NetShare+ on port 8282 (Android asks for the VPN only the first time). The answer is not authenticated, so such a network can see and redirect the phone's traffic.
 - If a VPN on the sharing phone drops, sharing **continues without it**.
 - VPN mode on the receiving phone carries IPv4 only.
 - A phone receiving internet cannot share it onward.

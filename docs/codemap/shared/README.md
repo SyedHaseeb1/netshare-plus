@@ -7,7 +7,7 @@ Build file: [shared/build.gradle.kts](../../../shared/build.gradle.kts)
 ## Pages
 
 - [domain.md](domain.md): models, repository interfaces, formatters (`commonMain`)
-- [proxy.md](proxy.md): proxy server, sniffer, site tracker, internet check (`jvmShared`)
+- [proxy.md](proxy.md): proxy server, sniffer, site tracker, internet check, setup page, host check (`jvmShared`)
 - [util.md](util.md): `AppLog`, `inSubnet` (`jvmShared`)
 - [tests.md](tests.md): `commonTest`, `jvmSharedTest`
 
@@ -21,6 +21,7 @@ shared/src/
     util/                Formatters.kt
   jvmShared/kotlin/app/netshareplus/
     data/proxy/          ProxyServer.kt HostSniffer.kt SiteTracker.kt InternetCheck.kt
+                         Portal.kt NetShareHost.kt
     util/                AppLog.kt Subnet.kt
   commonTest/  jvmSharedTest/
 ```
@@ -47,18 +48,20 @@ There are **no `expect`/`actual` declarations**. Platform differences are handle
 | `SettingsRepository` | `data/PrefsSettingsRepository.kt` | [Settings](../desktopApp/data.md) |
 | `VpnRepository` | `data/AndroidVpnRepository.kt` | [DesktopVpn](../desktopApp/README.md) |
 
-Android bindings are in `androidApp/.../di/AppModules.kt:21-26`; desktop bindings in [Main.kt](../../../desktopApp/src/main/kotlin/app/netshareplus/desktop/Main.kt):72-76.
+Android bindings are in `androidApp/.../di/AppModules.kt:22-28`; desktop bindings in [Main.kt](../../../desktopApp/src/main/kotlin/app/netshareplus/desktop/Main.kt):76-80.
 
 ## How androidApp consumes shared code
 
 | Shared symbol | Android caller (under `androidApp/src/main/java/app/netshareplus/`) |
 |---|---|
-| `ProxyServer` | `data/share/AndroidSharingRepository.kt:72` |
-| `InternetCheck` | `data/share/AndroidSharingRepository.kt:168`, `data/client/TunnelVpnService.kt:186` |
-| `inSubnet` | `data/share/AndroidSharingRepository.kt:206` |
-| `CustomHotspot.ssidOr/passwordOr` | `data/share/AndroidSharingRepository.kt:217` |
-| `Traffic.next` | `data/share/AndroidSharingRepository.kt:193`, `data/client/AndroidClientRepository.kt:43` |
-| `Hotspot.toQrText/fromQrText` | `data/client/AndroidClientRepository.kt:22`, `data/client/TunnelVpnService.kt:60`, `presentation/AndroidPlatform.kt` |
+| `ProxyServer` | `data/share/AndroidSharingRepository.kt:75` |
+| `Portal` | `data/share/AndroidSharingRepository.kt:80` |
+| `isNetShareHost` | `data/client/NetShareWifi.kt:24` |
+| `InternetCheck` | `data/share/AndroidSharingRepository.kt:172`, `data/client/TunnelVpnService.kt:196` |
+| `inSubnet` | `data/share/AndroidSharingRepository.kt:215` |
+| `CustomHotspot.ssidOr/passwordOr` | `data/share/AndroidSharingRepository.kt:226` |
+| `Traffic.next` | `data/share/AndroidSharingRepository.kt:197`, `data/client/AndroidClientRepository.kt:49` |
+| `Hotspot.toQrText/fromQrText` | `data/client/AndroidClientRepository.kt:22`, `data/client/TunnelVpnService.kt:62`, `presentation/AndroidPlatform.kt` |
 | `AppLog.init` | `NetShareApp.kt:13` |
 | `toReadableSize/Speed` | `data/share/ShareService.kt`, `data/client/TunnelVpnService.kt` |
 | `ShareError` | `data/share/WifiDirectGroup.kt`, `LocalHotspot.kt` |
@@ -67,13 +70,13 @@ Android bindings are in `androidApp/.../di/AppModules.kt:21-26`; desktop binding
 ## Key runtime flows
 
 **Proxy connection (sharing side)**
-[ProxyServer.start](../../../shared/src/jvmShared/kotlin/app/netshareplus/data/proxy/ProxyServer.kt):53 -> `serve` :83 -> `socks` :111 or `http` :205 -> `dial` :244 -> `relay` :266 -> `copy` :300
+[ProxyServer.start](../../../shared/src/jvmShared/kotlin/app/netshareplus/data/proxy/ProxyServer.kt):54 -> `serve` :84 -> `socks` :112 or `http` :206 -> `dial` :252 -> `relay` :274 -> `copy` :308
 
 **Site naming**
-`relay` :268-284 -> [HostSniffer.sniff](../../../shared/src/jvmShared/kotlin/app/netshareplus/data/proxy/HostSniffer.kt):17 -> [SiteTracker.Visit.name](../../../shared/src/jvmShared/kotlin/app/netshareplus/data/proxy/SiteTracker.kt):27 -> `snapshot` :57 -> repository `sites` flow -> [toSites](../../../shared/src/commonMain/kotlin/app/netshareplus/domain/model/Sites.kt):24 in `SitesScreen`
+`relay` :276-292 -> [HostSniffer.sniff](../../../shared/src/jvmShared/kotlin/app/netshareplus/data/proxy/HostSniffer.kt):17 -> [SiteTracker.Visit.name](../../../shared/src/jvmShared/kotlin/app/netshareplus/data/proxy/SiteTracker.kt):27 -> `snapshot` :57 -> repository `sites` flow -> [toSites](../../../shared/src/commonMain/kotlin/app/netshareplus/domain/model/Sites.kt):24 in `SitesScreen`
 
 **UDP (SOCKS5 UDP ASSOCIATE)**
-`socks` :128 -> `udp` :133 (two threads: client to target :145, target to client :174)
+`socks` :129 -> `udp` :134 (two threads: client to target :146, target to client :175)
 
 **QR code**
 [Hotspot.toQrText](../../../shared/src/commonMain/kotlin/app/netshareplus/domain/model/Hotspot.kt):7 (sharer) -> camera -> `Hotspot.fromQrText` :18 (receiver, via [HomeViewModel.onScanned](../../../ui/src/commonMain/kotlin/app/netshareplus/presentation/viewmodels/HomeViewModel.kt):45)
@@ -83,6 +86,7 @@ Android bindings are in `androidApp/.../di/AppModules.kt:21-26`; desktop binding
 Found by reading the code; none was reproduced by running it.
 
 - `SiteTracker.clear()` drops the counters, but open connections keep a reference to their old counter ([SiteTracker.kt](../../../shared/src/jvmShared/kotlin/app/netshareplus/data/proxy/SiteTracker.kt):21,64), so they stay invisible after "Clear" until they reconnect.
-- In `ProxyServer.udp`, `clientPort` is a plain local written by one thread and read by another (:143,152,180) with no volatile.
+- In `ProxyServer.udp`, `clientPort` is a plain local written by one thread and read by another (:144,153,181) with no volatile.
 - The proxy has no authentication; access control is the `allowClient` callback and the block list (documented in README).
-- UDP port 443 is dropped on purpose to stop QUIC (:158-159).
+- UDP port 443 is dropped on purpose to stop QUIC (:159-160).
+- `/netshare.id` is a fixed string (`NetShareHost.kt`), so any server can pose as a NetShare+ host; the Android app then connects to it by itself.

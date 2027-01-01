@@ -20,21 +20,21 @@
 
 ## DesktopSharing.kt
 
-[File](../../../desktopApp/src/main/kotlin/app/netshareplus/desktop/data/DesktopSharing.kt). `class DesktopSharing(settings, wantsHotspot, asAdmin) : SharingRepository` :35. Depends on `ProxyServer`, `InternetCheck`, `Network`, `inSubnet`, `hotspot.sh`.
+[File](../../../desktopApp/src/main/kotlin/app/netshareplus/desktop/data/DesktopSharing.kt). `class DesktopSharing(settings, wantsHotspot, asAdmin) : SharingRepository` :39. Depends on `ProxyServer`, `Portal`, `InternetCheck`, `Network`, `inSubnet`, `hotspot.sh`.
 
 | Line | Member | Description |
 |---|---|---|
-| 58 | `start()` | Hotspot or current network, then proxy; targets exclude loopback, any-local, link-local (:69) |
-| 85 | `stop()` | |
-| 91 | `setBlocked` | |
-| 97 | `clearSites` | |
-| 103 | `private useNetwork` | Device from `Network.uplink`; empty ssid |
-| 108 | `private makeHotspot` | Custom or remembered random name and password (`autoName`, `autoSecret`), channel choice, runs `hotspot.sh` |
-| 137 | `private random` | Readable characters |
-| 139 | `private isNearby` | Loopback or same subnet |
-| 145 | `private watch` | Every second publish devices, traffic, sites; internet check every 10 s |
-| 169 | `private fail` | |
-| 175 | `private shutDown` | Cancel, close proxy, close script input (takes hotspot down) |
+| 62 | `start()` | Hotspot or current network, then proxy; targets exclude loopback, any-local, link-local (:73); the proxy also serves the setup page (:75) |
+| 90 | `stop()` | |
+| 96 | `setBlocked` | |
+| 102 | `clearSites` | |
+| 108 | `private useNetwork` | Device from `Network.uplink`; empty ssid |
+| 113 | `private makeHotspot` | Custom or remembered random name and password (`autoName`, `autoSecret`), channel choice, runs `hotspot.sh` |
+| 142 | `private random` | Readable characters |
+| 144 | `private isNearby` | Loopback or same subnet |
+| 150 | `private watch` | Every second publish devices, traffic, sites; internet check every 10 s |
+| 174 | `private fail` | |
+| 180 | `private shutDown` | Cancel, close proxy, close script input (takes hotspot down) |
 
 ## Network.kt
 
@@ -68,4 +68,4 @@ The custom hotspot password is stored in Java Preferences as plain text.
 
 ## androidApp()
 
-Top-level function at the end of `DesktopSharing.kt`: copies the bundled `netshare-plus.apk` to `~/.cache/netshare-plus` for the hotspot page. The `copyAndroidApp` task in `desktopApp/build.gradle.kts` puts it there from `:androidApp:assembleRelease-pub`.
+`internal fun androidApp(folder)` at `DesktopSharing.kt:198`: copies the bundled `netshare-plus.apk` to `~/.cache/netshare-plus` for the setup page, under its versioned name (resource `netshare-plus.apk.name`); null if none is bundled. The `copyAndroidApp` task in `desktopApp/build.gradle.kts` puts it there from `:androidApp:assembleRelease-pub`.

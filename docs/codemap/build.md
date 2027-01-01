@@ -24,7 +24,7 @@ iosApp (Xcode project) --> shared.framework ("Shared")
 | Coroutines 1.11.0 | [shared/build.gradle.kts](../../shared/build.gradle.kts):23 |
 | Compose libraries, material3 1.9.0, koin-compose-viewmodel 4.2.2 | [ui/build.gradle.kts](../../ui/build.gradle.kts):60-64 |
 | compileSdk 37, minSdk 29 | [shared](../../shared/build.gradle.kts):9-10, [ui](../../ui/build.gradle.kts):51-52, [androidApp](../../androidApp/build.gradle.kts) |
-| Desktop app version 0.2.0 | [desktopApp/build.gradle.kts](../../desktopApp/build.gradle.kts):54 and [DesktopPlatform.kt](../../desktopApp/src/main/kotlin/app/netshareplus/desktop/DesktopPlatform.kt):20-21 |
+| Desktop app version 0.2.0 | [desktopApp/build.gradle.kts](../../desktopApp/build.gradle.kts):87 and [DesktopPlatform.kt](../../desktopApp/src/main/kotlin/app/netshareplus/desktop/DesktopPlatform.kt):20-21 |
 | Android version 0.2 (code 2) | [androidApp/build.gradle.kts](../../androidApp/build.gradle.kts) |
 | iOS version 0.2 | [project.pbxproj](../../iosApp/iosApp.xcodeproj/project.pbxproj):28,45 |
 
@@ -56,9 +56,10 @@ iosApp (Xcode project) --> shared.framework ("Shared")
 | `./gradlew test` | Includes `:shared:desktopTest` through a `test` task | [shared/build.gradle.kts](../../shared/build.gradle.kts):39 |
 | `./gradlew assembleDebug-internal` / `assembleRelease-pub` | APKs (native tunnel built by `buildTunnel`) | [androidApp/build.gradle.kts](../../androidApp/build.gradle.kts) |
 | `./gradlew :desktopApp:run` | Run the desktop app | Compose plugin |
-| `./gradlew :desktopApp:setupLinux` | Per-user install | [desktopApp/build.gradle.kts](../../desktopApp/build.gradle.kts):74 |
-| `./gradlew :desktopApp:tunnelTest` | End to end tunnel test | same file:107 |
-| `./gradlew :desktopApp:render -Pinto=DIR` | Screens to PNG | same file:121 |
+| `copyAndroidApp` (runs before desktop resources) | Builds `release-pub` and bundles it in the desktop app | [desktopApp/build.gradle.kts](../../desktopApp/build.gradle.kts):45 |
+| `./gradlew :desktopApp:setupLinux` | Per-user install | [desktopApp/build.gradle.kts](../../desktopApp/build.gradle.kts):109 |
+| `./gradlew :desktopApp:tunnelTest` | End to end tunnel test | same file:147 |
+| `./gradlew :desktopApp:render -Pinto=DIR` | Screens to PNG | same file:161 |
 
 ## Documents
 

@@ -15,13 +15,14 @@ Koin wiring. No classes.
 
 | Line | Module | Definition | Bound as |
 |---|---|---|---|
-| 22 | `dataModule` (21, private) | `PrefsSettingsRepository` | `SettingsRepository` |
-| 23 | | `AndroidVpnRepository` | `VpnRepository` |
-| 24 | | `AndroidSharingRepository` | `SharingRepository` |
-| 25 | | `AndroidClientRepository` | `ClientRepository` |
-| 29-33 | `presentationModule` (28, private) | `MainViewModel`, `HomeViewModel`, `DevicesViewModel`, `SitesViewModel`, `SettingsViewModel` (all from `:ui`) | view models |
+| 23 | `dataModule` (22, private) | `PrefsSettingsRepository` | `SettingsRepository` |
+| 24 | | `AndroidVpnRepository` | `VpnRepository` |
+| 25 | | `AndroidSharingRepository` | `SharingRepository` |
+| 26 | | `AndroidClientRepository` | `ClientRepository` |
+| 27 | | `NetShareWifi` | itself |
+| 31-35 | `presentationModule` (30, private) | `MainViewModel`, `HomeViewModel`, `DevicesViewModel`, `SitesViewModel`, `SettingsViewModel` (all from `:ui`) | view models |
 
-- `val appModules` (36): both modules.
+- `val appModules` (38): both modules.
 - All data definitions are singletons (`singleOf`).
 
 `TunnelVpnService` injects the concrete `AndroidClientRepository` (`data/client/TunnelVpnService.kt:45`). `singleOf(...) bind ClientRepository::class` registers both the class and the interface, so it is the same instance the view models use.
