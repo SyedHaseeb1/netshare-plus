@@ -57,7 +57,9 @@ class TunnelVpnService : VpnService() {
     private var notifier: Job? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val hotspot = intent?.getStringExtra(EXTRA_QR)?.let(Hotspot::fromQrText)
+        // Already on the host's Wi-Fi: there is no name or password, only where the host is.
+        val current = intent?.getStringExtra(EXTRA_HOST)?.let { Hotspot("", "", it, Hotspot.DEFAULT_PORT) }
+        val hotspot = current ?: intent?.getStringExtra(EXTRA_QR)?.let(Hotspot::fromQrText)
         if (intent?.action == ACTION_STOP || hotspot == null) {
             finish(ClientState.Idle)
             return START_NOT_STICKY
@@ -113,9 +115,12 @@ class TunnelVpnService : VpnService() {
         val request = NetworkRequest.Builder()
             .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
             .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .setNetworkSpecifier(
-                WifiNetworkSpecifier.Builder().setSsid(hotspot.ssid).setWpa2Passphrase(hotspot.password).build(),
-            )
+            .apply {
+                // Without a name, the Wi-Fi the phone is already on is used.
+                if (hotspot.ssid.isNotEmpty()) setNetworkSpecifier(
+                    WifiNetworkSpecifier.Builder().setSsid(hotspot.ssid).setWpa2Passphrase(hotspot.password).build(),
+                )
+            }
             .build()
         val networkCallback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
@@ -142,7 +147,12 @@ class TunnelVpnService : VpnService() {
 
             override fun onLost(network: Network) {
                 AppLog.add("client: Wi-Fi lost")
-                if (tunnel == null) finish(ClientState.Failed(ClientError.WifiLost)) else rejoin(hotspot)
+                when {
+                    tunnel == null -> finish(ClientState.Failed(ClientError.WifiLost))
+                    // The user left that Wi-Fi; the next one may be any network, so stop here.
+                    hotspot.ssid.isEmpty() -> finish(ClientState.Idle)
+                    else -> rejoin(hotspot)
+                }
             }
         }
         callback = networkCallback
@@ -276,6 +286,7 @@ class TunnelVpnService : VpnService() {
     companion object {
         const val ACTION_STOP = "app.netshareplus.DISCONNECT"
         const val EXTRA_QR = "qr"
+        const val EXTRA_HOST = "host"
         private const val WIFI_DIRECT_HOST = "192.168.49.1"
         private const val MTU = 8500
         private const val NOTIFICATION_ID = 2

@@ -16,6 +16,9 @@
     <string name="cd_qr">QR code to join this phone</string>
     <string name="kind_app">Has NetShare+</string>
     <string name="kind_other">Other device</string>
+    <string name="kind_setup">No app yet</string>
+    <string name="setup_hint">Join this Wi-Fi first, then scan to open the setup page. If it does not open, turn mobile data off.</string>
+    <string name="setup_address">Steps for any device: open %1$s in a browser</string>
     <string name="manual_join">1 · Join this Wi-Fi</string>
     <string name="manual_wifi">%1$s\nPassword: %2$s</string>
     <string name="manual_proxy">2 · In that Wi-Fi's settings, set Proxy to Manual</string>

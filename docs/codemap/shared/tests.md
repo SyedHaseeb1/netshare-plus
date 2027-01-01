@@ -23,3 +23,7 @@
 | [SiteTrackerTest](../../../shared/src/jvmSharedTest/kotlin/app/netshareplus/data/SiteTrackerTest.kt) | :9 | `countsAndGroupsBySite` :11 |
 | [AppLogTest](../../../shared/src/jvmSharedTest/kotlin/app/netshareplus/util/AppLogTest.kt) | :9 | `writesToFileAndConsole` :11 |
 | [SubnetTest](../../../shared/src/jvmSharedTest/kotlin/app/netshareplus/util/SubnetTest.kt) | :8 | `matchesOnlyTheSameNetwork` :12 |
+
+## PortalTest.kt
+
+[File](../../../shared/src/jvmSharedTest/kotlin/app/netshareplus/data/PortalTest.kt). class :12: page per platform, full APK download, no download without an app, refused devices.

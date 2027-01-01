@@ -171,7 +171,10 @@ private fun QrSheet(hotspot: Hotspot, temporaryName: Boolean, onClose: () -> Uni
     val platform = LocalPlatform.current
     // Sharing on the current network has no Wi-Fi of its own, so only the proxy details apply.
     val ownWifi = hotspot.ssid.isNotEmpty()
-    val image = remember(hotspot) { platform.qr(hotspot.toQrText()) }
+    // The third choice is for a device without the app: it opens the page the proxy serves.
+    val setup = ownWifi && kind == 2
+    val page = "http://${hotspot.host}:${hotspot.port}"
+    val image = remember(hotspot, setup) { platform.qr(if (setup) page else hotspot.toQrText()) }
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet, containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(
@@ -188,9 +191,12 @@ private fun QrSheet(hotspot: Hotspot, temporaryName: Boolean, onClose: () -> Uni
             }
             if (!ownWifi) Centered { Muted(stringResource(Res.string.no_code)) }
             if (temporaryName) Centered { Muted(stringResource(Res.string.temporary_name)) }
-            if (ownWifi) Segmented(listOf(stringResource(Res.string.kind_app), stringResource(Res.string.kind_other)), kind) { kind = it }
+            if (ownWifi) Segmented(listOf(stringResource(Res.string.kind_app), stringResource(Res.string.kind_other), stringResource(Res.string.kind_setup)), kind) { kind = it }
             if (kind == 0 && ownWifi) {
                 Centered { Muted(stringResource(Res.string.qr_hint)) }
+            } else if (setup) {
+                Centered { Muted(stringResource(Res.string.setup_hint)) }
+                SelectionContainer { Centered { Text(page, fontWeight = FontWeight.Bold) } }
             } else {
                 SelectionContainer {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -200,6 +206,7 @@ private fun QrSheet(hotspot: Hotspot, temporaryName: Boolean, onClose: () -> Uni
                         }
                         Muted(stringResource(Res.string.manual_proxy))
                         Text(stringResource(Res.string.manual_address, hotspot.host, hotspot.port), fontWeight = FontWeight.Bold)
+                        Muted(stringResource(Res.string.setup_address, page))
                     }
                 }
             }

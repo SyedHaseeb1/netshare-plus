@@ -80,3 +80,18 @@ Private:
 | 44, 46 | `private address`, `attempt` | 6 s timeout (:60) |
 
 Callers: `DesktopSharing.watch`, `DesktopClient.connect`, `AndroidSharingRepository`, `TunnelVpnService`.
+
+## Portal.kt
+
+[File](../../../shared/src/jvmShared/kotlin/app/netshareplus/data/proxy/Portal.kt). `class Portal(app: File?, fileName: String)` :10: the page for devices without the app, served when a browser opens the proxy's own address (called from `ProxyServer.http`).
+
+| Line | Member | Description |
+|---|---|---|
+| 12 | `serve` | `/netshare.id` answers the host check; `/netshare.apk` sends the app file, named with its version; other paths return the page; only GET and HEAD |
+| 33 | `page` | Picks steps from the User-Agent; offers the download on Android only |
+
+Android passes its own APK (`AndroidSharingRepository.installableApk`); desktop passes the one it carries (`androidApp()` in `DesktopSharing.kt`, copied in by the `copyAndroidApp` Gradle task).
+
+## NetShareHost.kt
+
+[File](../../../shared/src/jvmShared/kotlin/app/netshareplus/data/proxy/NetShareHost.kt). `isNetShareHost(host, port, sockets)`: asks `/netshare.id` to tell whether a router is a NetShare+ host. Used by `androidApp` `NetShareWifi`.

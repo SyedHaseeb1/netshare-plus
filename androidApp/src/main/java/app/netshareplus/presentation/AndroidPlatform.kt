@@ -1,5 +1,15 @@
 package app.netshareplus.presentation
 
+import androidx.compose.runtime.rememberCoroutineScope
+import app.netshareplus.data.client.AndroidClientRepository
+import app.netshareplus.data.client.NetShareWifi
+import app.netshareplus.domain.model.ClientState
+import app.netshareplus.domain.model.ShareState
+import app.netshareplus.domain.repository.SharingRepository
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -78,6 +88,46 @@ class AndroidPlatform(context: Context) : Platform {
                 prefs.edit().putBoolean("background", true).apply()
                 context.askToRunInBackground()
             }
+        }
+        ConnectToNetShareWifi()
+    }
+
+    /** While the app is open on a NetShare+ Wi-Fi, it connects by itself. */
+    @Composable
+    private fun ConnectToNetShareWifi() {
+        val context = LocalContext.current
+        val wifi = koinInject<NetShareWifi>()
+        val client = koinInject<AndroidClientRepository>()
+        val sharing = koinInject<SharingRepository>()
+        val viewModel = koinViewModel<HomeViewModel>()
+        val scope = rememberCoroutineScope()
+        var host by rememberSaveable { mutableStateOf<String?>(null) }
+
+        // Android asks once before any app may start a VPN.
+        val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            val found = host
+            if (result.resultCode == Activity.RESULT_OK && found != null) client.connectCurrent(found)
+            else client.fail(ClientError.VpnDenied)
+        }
+        LifecycleResumeEffect(Unit) {
+            val watching = scope.launch {
+                while (true) {
+                    val state = client.state.value
+                    if (state is ClientState.Connecting || state is ClientState.Connected) {
+                        wifi.markUsed()
+                    } else if (sharing.state.value !is ShareState.On && sharing.state.value !is ShareState.Starting) {
+                        wifi.find()?.let { found ->
+                            AppLog.add("client: on a NetShare+ Wi-Fi, connecting")
+                            host = found
+                            viewModel.setReceiving(true)
+                            val ask = VpnService.prepare(context) // null when already allowed
+                            if (ask == null) client.connectCurrent(found) else consent.launch(ask)
+                        }
+                    }
+                    delay(3_000)
+                }
+            }
+            onPauseOrDispose { watching.cancel() }
         }
     }
 

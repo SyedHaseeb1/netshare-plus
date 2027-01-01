@@ -39,6 +39,7 @@ class ProxyServer(
     private val allowClient: (InetAddress) -> Boolean,
     private val allowTarget: (InetAddress) -> Boolean,
     private val log: (String) -> Unit = {},
+    private val portal: Portal? = null,
 ) : Closeable {
     val clients = ConcurrentHashMap<String, ClientStats>()
     val sites = SiteTracker()
@@ -207,6 +208,13 @@ class ProxyServer(
         val (method, target, version) = lines.first().split(' ').takeIf { it.size == 3 } ?: return
         val output = client.getOutputStream()
         val connect = method == "CONNECT"
+
+        // A bare path is a browser asking this server itself, not asking it to fetch something.
+        if (portal != null && target.startsWith("/")) {
+            val agent = lines.firstOrNull { it.startsWith("User-Agent:", true) }?.substringAfter(':').orEmpty()
+            val host = client.localAddress.hostAddress.orEmpty()
+            return portal.serve(method, target.substringBefore('?'), agent, host, client.localPort, output)
+        }
 
         val uri = runCatching { URI(if (connect) "tcp://$target" else target) }.getOrNull()
         val host = uri?.host ?: return output.writeText("HTTP/1.1 400 Bad Request\r\n\r\n")

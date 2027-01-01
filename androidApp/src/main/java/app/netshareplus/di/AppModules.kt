@@ -4,6 +4,7 @@ import app.netshareplus.presentation.viewmodels.SitesViewModel
 import app.netshareplus.data.AndroidVpnRepository
 import app.netshareplus.data.PrefsSettingsRepository
 import app.netshareplus.data.client.AndroidClientRepository
+import app.netshareplus.data.client.NetShareWifi
 import app.netshareplus.data.share.AndroidSharingRepository
 import app.netshareplus.domain.repository.ClientRepository
 import app.netshareplus.domain.repository.SettingsRepository
@@ -23,6 +24,7 @@ private val dataModule = module {
     singleOf(::AndroidVpnRepository) bind VpnRepository::class
     singleOf(::AndroidSharingRepository) bind SharingRepository::class
     singleOf(::AndroidClientRepository) bind ClientRepository::class
+    singleOf(::NetShareWifi)
 }
 
 private val presentationModule = module {

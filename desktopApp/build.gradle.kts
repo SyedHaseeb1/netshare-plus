@@ -40,6 +40,25 @@ val buildTunnelLinux by tasks.registering {
 sourceSets["main"].resources.srcDir(tunnelResources)
 tasks.named("processResources") { dependsOn(buildTunnelLinux) }
 
+// The Android app, carried inside the desktop app so the hotspot's page can hand it to phones.
+val androidResources = layout.buildDirectory.dir("android-app")
+val copyAndroidApp by tasks.registering(Sync::class) {
+    dependsOn(":androidApp:assembleRelease-pub")
+    val built = project(":androidApp").layout.buildDirectory.dir("outputs/apk/release-pub")
+    from(built) {
+        include("*.apk")
+        rename { "netshare-plus.apk" }
+    }
+    into(androidResources)
+    // The built file is named after its version; keep that name for the download.
+    doLast {
+        val name = built.get().asFile.list().orEmpty().single { it.endsWith(".apk") }
+        File(androidResources.get().asFile, "netshare-plus.apk.name").writeText(name)
+    }
+}
+sourceSets["main"].resources.srcDir(androidResources)
+tasks.named("processResources") { dependsOn(copyAndroidApp) }
+
 val appName = "netshare-plus"
 
 compose.desktop {

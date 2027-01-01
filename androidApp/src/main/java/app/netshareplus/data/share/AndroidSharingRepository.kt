@@ -1,5 +1,6 @@
 package app.netshareplus.data.share
 
+import app.netshareplus.BuildConfig
 import app.netshareplus.data.ConnectionReader
 import app.netshareplus.util.AppLog
 import app.netshareplus.domain.model.DomainUsage
@@ -11,6 +12,7 @@ import app.netshareplus.data.proxy.InternetCheck
 import app.netshareplus.domain.model.ShareError
 import android.content.Context
 import android.content.Intent
+import app.netshareplus.data.proxy.Portal
 import app.netshareplus.data.proxy.ProxyServer
 import app.netshareplus.domain.model.Device
 import app.netshareplus.domain.model.Hotspot
@@ -19,6 +21,7 @@ import app.netshareplus.domain.model.ShareState
 import app.netshareplus.domain.model.Traffic
 import app.netshareplus.domain.repository.SettingsRepository
 import app.netshareplus.domain.repository.SharingRepository
+import java.io.File
 import java.io.IOException
 import java.net.InetAddress
 import java.security.SecureRandom
@@ -74,6 +77,7 @@ class AndroidSharingRepository(
                 allowClient = ::isOnHotspot,
                 allowTarget = { !it.isLoopbackAddress && !it.isAnyLocalAddress && !it.isLinkLocalAddress },
                 log = { if (!it.startsWith("connection from")) AppLog.add("proxy: $it") },
+                portal = Portal(installableApk(), "netshare-plus-${BuildConfig.VERSION_NAME}.apk"),
             )
             try {
                 server.start()
@@ -196,6 +200,11 @@ class AndroidSharingRepository(
             )
         }
     }
+
+    /** This app's own file, for other phones to install. A split install has no single file that works. */
+    private fun installableApk() = context.applicationInfo
+        .takeIf { it.splitSourceDirs.isNullOrEmpty() }
+        ?.let { File(it.sourceDir) }
 
     private fun isOn(option: Option) = option in settings.options.value
 

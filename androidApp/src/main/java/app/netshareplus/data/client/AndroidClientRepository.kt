@@ -22,6 +22,12 @@ class AndroidClientRepository(private val context: Context) : ClientRepository {
         context.startForegroundService(service().putExtra(TunnelVpnService.EXTRA_QR, hotspot.toQrText()))
     }
 
+    /** Uses the Wi-Fi the phone is already on, where [host] is sharing. */
+    fun connectCurrent(host: String) {
+        _state.value = ClientState.Connecting(ConnectStep.ReachingPhone)
+        context.startForegroundService(service().putExtra(TunnelVpnService.EXTRA_HOST, host))
+    }
+
     override fun disconnect() {
         if (_state.value is ClientState.Connecting || _state.value is ClientState.Connected) {
             context.startService(service().setAction(TunnelVpnService.ACTION_STOP))

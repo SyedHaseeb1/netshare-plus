@@ -39,9 +39,14 @@ Design previews, rendered from [`design/v5.html`](design/v5.html) with sample da
 3. Tap **Connect a device** to show the QR code.
 
 **On a second Android phone**
+
+Already on the sharing device's Wi-Fi? Just open NetShare+ and it connects by itself (Android asks once to allow the VPN). Otherwise:
+
 1. Install NetShare+ and choose **Get internet**.
 2. Tap scan and point at the code.
 3. Accept the Wi-Fi and VPN prompts.
+
+**Without the app:** on a hotspot made by a Linux computer, the page opens by itself as a "sign in to network" prompt (needs `nft`) and offers Android phones the app, which the desktop build carries inside it. A phone cannot do that without root, so there: join the Wi-Fi, then choose **No app yet** on the QR screen and scan that code (or type `http://192.168.49.1:8282`). The page shows steps for that device and, on Android, downloads the app from the sharing phone.
 
 **On any other device:** choose **Other device** on the QR screen, join that Wi-Fi, then set its proxy to manual with the host and port shown (`192.168.49.1:8282` while Wi-Fi is on). Apps that ignore the system proxy will not connect.
 

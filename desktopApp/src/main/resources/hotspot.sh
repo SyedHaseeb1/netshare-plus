@@ -31,6 +31,7 @@ show_start() { [ -e "$quiet" ] && rm -f "$quiet" && reload_messages; }
 cleanup() {
     show_start
     [ -n "$dhcp" ] && kill "$dhcp" 2>/dev/null
+    command -v remove_portal >/dev/null && remove_portal
     if [ -n "$dev" ]; then
         own=$(path_of "$dev") && call "$own" $p2p Disconnect >/dev/null
         iw dev "$dev" del 2>/dev/null
@@ -75,13 +76,47 @@ show_start
 ip addr flush dev "$dev"
 ip addr add $address/24 dev "$dev" && ip link set "$dev" up || fail "cannot set the hotspot's address"
 
-# Hands out addresses only; names are looked up through the proxy.
-dnsmasq --keep-in-foreground --conf-file=/dev/null --port=0 --bind-dynamic --interface="$dev" \
-    --dhcp-range=192.168.49.10,192.168.49.200,1h --dhcp-option=option:router,$address \
-    --dhcp-option=option:dns-server,1.1.1.1 --dhcp-leasefile="$tmp/leases" </dev/null >"$tmp/dhcp.log" 2>&1 &
-dhcp=$!
-sleep 2
-kill -0 "$dhcp" 2>/dev/null || fail "cannot hand out addresses: $(tail -n 1 "$tmp/dhcp.log")"
+# portal-begin
+# Every name leads here and plain web requests go to the proxy's port, so a device that joins
+# gets its system's "sign in to network" page, which the proxy answers with the setup page.
+# Devices using the proxy are not affected: their names are looked up on this computer.
+portal_rules() {
+    command -v nft >/dev/null 2>&1 && nft -f - <<EOF
+table ip netshare_portal
+delete table ip netshare_portal
+table ip netshare_portal {
+    chain web {
+        type nat hook prerouting priority dstnat;
+        iifname "$dev" tcp dport 80 redirect to :8282
+    }
+}
+EOF
+}
+remove_portal() { command -v nft >/dev/null 2>&1 && nft delete table ip netshare_portal 2>/dev/null; }
+
+start_dnsmasq() {
+    dnsmasq --keep-in-foreground --conf-file=/dev/null --bind-dynamic --interface="$dev" \
+        --dhcp-range=192.168.49.10,192.168.49.200,1h --dhcp-option=option:router,$address \
+        --dhcp-leasefile="$tmp/leases" --pid-file="$tmp/dnsmasq.pid" "$@" </dev/null >"$tmp/dhcp.log" 2>&1 &
+    dhcp=$!
+    sleep 2
+    kill -0 "$dhcp" 2>/dev/null
+}
+
+# Without the portal (no nft, or the name port is taken) the hotspot still works as before.
+serve_addresses() {
+    portal=on
+    if portal_rules && start_dnsmasq --port=53 --except-interface=lo --no-resolv --no-hosts \
+        --address=/#/$address --dhcp-option=option:dns-server,$address; then
+        return
+    fi
+    portal=off
+    remove_portal
+    start_dnsmasq --port=0 --dhcp-option=option:dns-server,1.1.1.1 ||
+        fail "cannot hand out addresses: $(tail -n 1 "$tmp/dhcp.log")"
+}
+# portal-end
+serve_addresses
 broadcasting || fail "the hotspot went off after starting"
 
 echo "ready $dev"

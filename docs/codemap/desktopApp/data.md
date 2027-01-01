@@ -65,3 +65,7 @@
 | 55 | `saved(key, make)` | Create once, reuse |
 
 The custom hotspot password is stored in Java Preferences as plain text.
+
+## androidApp()
+
+Top-level function at the end of `DesktopSharing.kt`: copies the bundled `netshare-plus.apk` to `~/.cache/netshare-plus` for the hotspot page. The `copyAndroidApp` task in `desktopApp/build.gradle.kts` puts it there from `:androidApp:assembleRelease-pub`.

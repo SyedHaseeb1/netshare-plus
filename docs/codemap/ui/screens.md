@@ -38,9 +38,9 @@
 
 | Line | Symbol | Description |
 |---|---|---|
-| 47 | `ROWS = 50` | Max sites shown and max domains per site; the summary counts all |
-| 50 | `SitesScreen` | Clear, summary, sort selector, lazy list; logs counts only |
-| 96 | `private SiteRow` | Expandable row with domains and device IPs |
+| 48 | `ROWS = 50` | Max sites shown and max domains per site; the summary counts all |
+| 51 | `SitesScreen` | Clear, summary, sort selector, lazy list that stays at the top when rows arrive there; logs counts only |
+| 102 | `private SiteRow` | Expandable row with domains and device IPs |
 
 ## SettingsScreen.kt
 

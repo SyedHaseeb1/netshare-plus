@@ -1,6 +1,10 @@
 package app.netshareplus.desktop.data
 
+import java.nio.file.StandardCopyOption
+import java.nio.file.Files
+import java.io.File
 import app.netshareplus.data.proxy.InternetCheck
+import app.netshareplus.data.proxy.Portal
 import app.netshareplus.data.proxy.ProxyServer
 import app.netshareplus.domain.model.CustomHotspot
 import app.netshareplus.domain.model.Device
@@ -68,6 +72,7 @@ class DesktopSharing(
                 allowClient = ::isNearby,
                 allowTarget = { !it.isLoopbackAddress && !it.isAnyLocalAddress && !it.isLinkLocalAddress },
                 log = { if (!it.startsWith("connection from")) AppLog.add("proxy: $it") },
+                portal = Portal(androidApp()),
             )
             try {
                 server.start()
@@ -188,3 +193,16 @@ class DesktopSharing(
         _sites.value = emptyList()
     }
 }
+
+/** The Android app this program carries, copied out so the hotspot's page can send it. */
+internal fun androidApp(folder: File = File(System.getProperty("user.home"), ".cache/netshare-plus")): File? {
+    val source = DesktopSharing::class.java.getResourceAsStream("/netshare-plus.apk") ?: return null
+    return runCatching {
+        folder.mkdirs()
+        val name = DesktopSharing::class.java.getResource("/netshare-plus.apk.name")?.readText()
+        val target = File(folder, name ?: "netshare-plus.apk")
+        source.use { Files.copy(it, target.toPath(), StandardCopyOption.REPLACE_EXISTING) }
+        target
+    }.getOrNull()
+}
+

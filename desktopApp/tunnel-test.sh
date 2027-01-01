@@ -6,8 +6,8 @@ if [ "${1-}" != inside ]; then exec unshare --user --map-root-user --net --mount
 shift
 script=$1 bin=$2 classpath=$3 java=$4
 work=$(mktemp -d)
-phone= web= tunnel=
-trap 'exec 3>&-; kill $tunnel $web $phone 2>/dev/null; rm -rf "$work"' EXIT
+phone= web= tunnel= portal=
+trap 'exec 3>&-; kill $portal $tunnel $web $phone 2>/dev/null; rm -rf "$work"' EXIT
 failed() { echo "FAILED: $*"; cat "$work"/*.log 2>/dev/null; exit 1; }
 wait_for() { n=0; until grep -q "$1" "$2" 2>/dev/null; do n=$((n + 1)); [ $n -lt 100 ] || failed "no '$1' in time"; sleep 0.1; done; }
 
@@ -46,4 +46,19 @@ case $out in *"not on this network"*) ;; *) failed "wrong message: $out" ;; esac
 mount -t sysfs sysfs /sys || failed "cannot mount /sys"
 timeout 90 "$java" -Duser.home="$work" -cp "$classpath" app.netshareplus.desktop.ClientCheckKt >"$work/client.log" 2>&1 || failed "app client"
 grep '^app ' "$work/client.log"
+# The hotspot's captive portal, on the "phone" side standing in for the hotspot: any name must
+# lead to it, and a device's plain web check must get the setup page.
+hotspot=$(dirname "$script")/hotspot.sh
+{
+    echo 'dev=ph address=192.168.49.1 dhcp= tmp=$1'
+    echo 'fail() { echo "error: $*"; exit 1; }'
+    # Only root exists in this test's user namespace, so dnsmasq must not try to switch user or group.
+    echo 'dnsmasq() { exec "$(command -v dnsmasq)" --user= --group= "$@"; }'
+    sed -n '/^# portal-begin/,/^# portal-end/p' "$hotspot"
+    echo 'serve_addresses; echo "portal $portal"; sleep 60'
+} >"$work/portal.sh"
+nsenter -t $phone -n sh "$work/portal.sh" "$work" >"$work/portal.log" 2>&1 & portal=$!
+wait_for '^portal on' "$work/portal.log"
+[ "$(dig +short +time=3 @192.168.49.1 connectivitycheck.gstatic.com)" = 192.168.49.1 ] || failed "a name does not lead to the portal"
+curl -s -m 10 http://192.168.49.1/generate_204 | grep -q '<h1>NetShare+</h1>' || failed "the web check did not get the page"
 echo "PASSED"

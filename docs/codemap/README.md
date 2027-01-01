@@ -38,6 +38,7 @@ iosApp      --> shared.framework
 | Colours, theme | [ui/platform, theme, helpers](ui/platform-theme-helpers.md) |
 | Models, repository interfaces | [shared/domain](shared/domain.md) |
 | HTTP/SOCKS proxy, UDP, site names | [shared/proxy](shared/proxy.md) |
+| Setup page and app download for devices without the app | [shared/proxy](shared/proxy.md) |
 | Logging | [shared/util](shared/util.md) |
 | Hotspot creation and sharing (Android) | [androidApp/sharing](androidApp/data-share.md) |
 | VPN tunnel, reconnect (Android) | [androidApp/receiving](androidApp/data-client.md) |

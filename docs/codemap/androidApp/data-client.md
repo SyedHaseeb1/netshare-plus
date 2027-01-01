@@ -63,3 +63,7 @@ JNI bridge to hev-socks5-tunnel.
   - `companion object` (26): `System.loadLibrary("hev-socks5-tunnel")` (28)
 
 Used only by `TunnelVpnService`. The package and class name must match the `-DPKGNAME` / `-DCLSNAME` flags in `androidApp/build.gradle.kts:75`: update both when renaming or moving this class.
+
+## NetShareWifi.kt
+
+[File](../../../androidApp/src/main/java/app/netshareplus/data/client/NetShareWifi.kt). Finds a NetShare+ host on the Wi-Fi already joined: `find` (each join offered once), `markUsed`. Driven by `AndroidPlatform.ConnectToNetShareWifi` while the app is open, which calls `AndroidClientRepository.connectCurrent(host)`; `TunnelVpnService` then uses that Wi-Fi (`EXTRA_HOST`, no network specifier) and disconnects when it is lost.

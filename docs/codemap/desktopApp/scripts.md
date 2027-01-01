@@ -30,7 +30,7 @@
 | 51-53 | Tell NetworkManager not to manage `p2p-<card>-*` |
 | 55-63 | `AddPersistentGroup`, `GroupAdd` on the chosen frequency |
 | 64-73 | Wait for the new device to broadcast |
-| 75-85 | Address 192.168.49.1/24, `dnsmasq` for DHCP only |
+| 75-end | Address 192.168.49.1/24; captive portal: `portal_rules`/`remove_portal` (`nft` table `netshare_portal`, port 80 to 8282), `start_dnsmasq`, `serve_addresses` (DHCP, and DNS answering every name with the host; plain DHCP if that fails). The block between `portal-begin` and `portal-end` is run by `tunnel-test.sh` |
 | 87-88 | `ready`, wait |
 
 Files it touches while running: `/run/NetworkManager/conf.d/90-netshare.conf`, `/etc/dbus-1/system.d/netshare.conf`.
