@@ -164,3 +164,11 @@ tasks.register<JavaExec>("render") {
     mainClass = "app.netshareplus.desktop.RenderKt"
     args(providers.gradleProperty("into").getOrElse(layout.buildDirectory.dir("screens").get().asFile.path))
 }
+
+// ./gradlew :desktopApp:screenshots
+tasks.register<JavaExec>("screenshots") {
+    dependsOn("testClasses")
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass = "app.netshareplus.desktop.ScreenshotsKt"
+    args(providers.gradleProperty("into").getOrElse(layout.buildDirectory.dir("screenshots").get().asFile.path))
+}
