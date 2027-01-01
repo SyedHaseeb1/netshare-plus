@@ -1,0 +1,82 @@
+# shared: `data/proxy` (`jvmShared`)
+
+[Back to module](README.md). Root: `shared/src/jvmShared/kotlin/app/netshareplus/data/proxy/`.
+
+## ProxyServer.kt
+
+[File](../../../shared/src/jvmShared/kotlin/app/netshareplus/data/proxy/ProxyServer.kt). One port speaking SOCKS5 (TCP and UDP) and HTTP proxy. Used by `DesktopSharing`, `AndroidSharingRepository`, tests, `PhoneSimulator`. Depends on `SiteTracker`, `HostSniffer`, `SiteNames`.
+
+**`class ClientStats`** :22: per device `downloaded`, `uploaded`, `connections`, `lastSeen`.
+
+**`class ProxyServer(port, allowClient, allowTarget, log) : Closeable`** :37
+
+Public:
+
+| Line | Member | Description |
+|---|---|---|
+| 43-45 | `clients`, `sites`, `blocked` | Stats by IP, site counters, blocked IPs |
+| 51 | `boundPort` | Real port (port 0 in tests) |
+| 53 | `start()` | Bind, accept loop on a cached thread pool |
+| 66 | `block(ip)` | Add to block list and close its sockets |
+| 72 | `dropConnections()` | Close every open socket |
+| 77 | `close()` | Server, connections, pool |
+
+Private:
+
+| Line | Function | Description |
+|---|---|---|
+| 83 | `serve(client)` | Refuse or count; first byte 5 = SOCKS, else HTTP |
+| 111 | `socks` | RFC 1928, no auth; CONNECT or UDP_ASSOCIATE; reply 5 = refused, 7 = unsupported command |
+| 133 | `udp` | UDP relay, lives as long as the control TCP connection; drops fragments and port 443; does not count DNS as a site |
+| 205 | `http` | CONNECT tunnel or rewritten plain request (strips `Proxy-*`, `Connection:`; adds `Connection: close`); 400 / 502 on errors |
+| 234 | `readHead` | Request head, max 32 KB |
+| 244 | `dial` | Resolve, filter by `allowTarget`, try each address (10 s) |
+| 266 | `relay` | Both directions; counts bytes; sniffs the site name if the target is a bare address |
+| 300 | `copy` | 32 KB pump, forwards before reporting, half-close |
+| 318 | `DataInputStream.readHost` | SOCKS address types 1, 3, 4 |
+| 325-333 | `skipFully`, `reply`, `shortBytes`, `writeText`, `quietlyClose` | Helpers |
+| 337 | companion | SOCKS_VERSION, CONNECT, DNS 53, QUIC 443, UDP_ASSOCIATE, BUFFER, DATAGRAM, MAX_HEAD, HANDSHAKE_TIMEOUT 15 s, CONNECT_TIMEOUT 10 s |
+
+## HostSniffer.kt
+
+[File](../../../shared/src/jvmShared/kotlin/app/netshareplus/data/proxy/HostSniffer.kt). Finds the domain in the first bytes of a connection.
+
+| Line | Declaration | Description |
+|---|---|---|
+| 7 | `object HostSniffer` | |
+| 8 | `sealed interface Result` | `Found(host)`, `NeedMore`, `None` |
+| 17 | `sniff(data)` | TLS if first byte 0x16, else HTTP; gives up at 16 KB |
+| 23 | `private http` | `Host:` header |
+| 34 | `private tls` | Joins records, walks ClientHello, reads SNI extension (type 0) |
+| 71 | `private number` | Big-endian integer |
+| 74 | `private valid` | Length 1..253, letters/digits/`.-_`, lowercased |
+
+## SiteTracker.kt
+
+[File](../../../shared/src/jvmShared/kotlin/app/netshareplus/data/proxy/SiteTracker.kt). In-memory per-domain counters, capped at 2000 names.
+
+| Line | Declaration | Description |
+|---|---|---|
+| 8 | `class SiteTracker` | |
+| 9 | `private class Counter` | bytes, connections, active, lastSeen, devices |
+| 20 | `inner class Visit(device)` | One connection |
+| 25 | `Visit.named` | |
+| 27 | `Visit.name(domain)` | First call wins; bytes seen earlier are added; over the cap goes to "Other" |
+| 40 | `Visit.add(count)` | |
+| 50 | `Visit.close(fallback)` | Names if unnamed, lowers `active` |
+| 57 | `snapshot(): List<DomainUsage>` | Read by sharing repositories every second |
+| 64 | `clear()` | Sites tab "Clear" |
+
+## InternetCheck.kt
+
+[File](../../../shared/src/jvmShared/kotlin/app/netshareplus/data/proxy/InternetCheck.kt). Requests `/generate_204`; only a 204 counts, so captive portals read as offline.
+
+| Line | Declaration | Description |
+|---|---|---|
+| 9 | `class InternetCheck(targets)` | Default targets: `connectivitycheck.gstatic.com`, `cp.cloudflare.com` (:61) |
+| 11 | `enum Result` | Online, Offline, ProxyUnreachable |
+| 14 | `direct()` | Own connection (sharer) |
+| 19 | `viaProxy(host, port)` | Through SOCKS5 (receiver) |
+| 44, 46 | `private address`, `attempt` | 6 s timeout (:60) |
+
+Callers: `DesktopSharing.watch`, `DesktopClient.connect`, `AndroidSharingRepository`, `TunnelVpnService`.

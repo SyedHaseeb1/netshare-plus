@@ -1,0 +1,27 @@
+# desktopApp: tests and tools
+
+[Back to module](README.md). Root: `desktopApp/src/test/kotlin/app/netshareplus/desktop/`.
+
+| File | Kind | Content (line) |
+|---|---|---|
+| [HotspotChannelTest.kt](../../../desktopApp/src/test/kotlin/app/netshareplus/desktop/HotspotChannelTest.kt) | Unit | class :7; `sharesTheChannelWhenAHotspotMayUseIt` :11, `otherwiseUsesChannelSix` :17 |
+| [NetworkTest.kt](../../../desktopApp/src/test/kotlin/app/netshareplus/desktop/NetworkTest.kt) | Unit | class :8; gateways :10, uplink :20, address :27, wifiDevice :34, ipv4 :41 |
+| [PhoneSimulator.kt](../../../desktopApp/src/test/kotlin/app/netshareplus/desktop/PhoneSimulator.kt) | Helper program | `main` :9: real `ProxyServer` on 8282 and a web server that echoes the caller's address |
+| [ClientCheck.kt](../../../desktopApp/src/test/kotlin/app/netshareplus/desktop/ClientCheck.kt) | Integration program | `main` :15 (`check` :16, `waitFor` :22): `DesktopClient` connect/disconnect, then `DesktopSharing` without hotspot |
+| [Render.kt](../../../desktopApp/src/test/kotlin/app/netshareplus/desktop/Render.kt) | Tool | `main(args)` :25: writes `share.png`, `get.png`, `form.png` |
+| [tunnel-test.sh](../../../desktopApp/tunnel-test.sh) | End to end | See below |
+
+## tunnel-test.sh
+
+Run with `./gradlew :desktopApp:tunnelTest`. No admin rights: re-executes itself under `unshare` (line 5).
+
+| Lines | Step |
+|---|---|
+| 10-12 | cleanup trap, `failed`, `wait_for` |
+| 14-21 | Build "computer" and "phone" namespaces, start `PhoneSimulatorKt` |
+| 23-33 | Run `tunnel.sh`; traffic must go through the proxy, DNS set |
+| 35-40 | Close stdin; routes and DNS restored |
+| 43-44 | A phone outside the network is refused |
+| 46-49 | Run `ClientCheckKt` |
+
+No test runs `hotspot.sh`.
