@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +57,11 @@ fun SitesScreen(viewModel: SitesViewModel = koinViewModel()) {
     val sites = remember(domains, sort) { domains.toSites(SiteSort.entries[sort]) }
 
     val list = rememberLazyListState()
+    // The list holds on to its first visible row, which would hide rows that arrive above it.
+    // A reader at the top stays at the top; one who has scrolled down is left where they are.
+    remember(sites) {
+        Snapshot.withoutReadObservation { if (!list.canScrollBackward) list.requestScrollToItem(0) }
+    }
     // Counts only: site names never go into the log.
     LaunchedEffect(sites.size, sort) { platform.log("ui: sites list ${sites.size} rows, sort ${SiteSort.entries[sort]}") }
     LaunchedEffect(list.firstVisibleItemIndex) { platform.log("ui: sites list scrolled to row ${list.firstVisibleItemIndex}") }
