@@ -10,15 +10,15 @@ The app's screens with sample data, made by `./gradlew :desktopApp:screenshots`.
 
 | Ready | Sharing | Connect a device | Without the app |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/ready.png" width="200" alt="Ready"> | <img src="docs/screenshots/sharing.png" width="200" alt="Sharing"> | <img src="docs/screenshots/qr.png" width="200" alt="Connect a device"> | <img src="docs/screenshots/no-app.png" width="200" alt="Without the app"> |
+| <img src="docs/screenshots/0.2/ready.png" width="200" alt="Ready"> | <img src="docs/screenshots/0.2/sharing.png" width="200" alt="Sharing"> | <img src="docs/screenshots/0.2/qr.png" width="200" alt="Connect a device"> | <img src="docs/screenshots/0.2/no-app.png" width="200" alt="Without the app"> |
 
 | Devices | Sites | Settings |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/devices.png" width="200" alt="Devices"> | <img src="docs/screenshots/sites.png" width="200" alt="Sites"> | <img src="docs/screenshots/settings.png" width="200" alt="Settings"> |
+| <img src="docs/screenshots/0.2/devices.png" width="200" alt="Devices"> | <img src="docs/screenshots/0.2/sites.png" width="200" alt="Sites"> | <img src="docs/screenshots/0.2/settings.png" width="200" alt="Settings"> |
 
 | Get internet | Connected (dark) |
 |:---:|:---:|
-| <img src="docs/screenshots/get-internet.png" width="200" alt="Get internet"> | <img src="docs/screenshots/connected-dark.png" width="200" alt="Connected (dark)"> |
+| <img src="docs/screenshots/0.2/get-internet.png" width="200" alt="Get internet"> | <img src="docs/screenshots/0.2/connected-dark.png" width="200" alt="Connected (dark)"> |
 
 ## Features
 

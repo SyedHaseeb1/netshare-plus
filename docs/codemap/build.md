@@ -69,7 +69,7 @@ iosApp (Xcode project) --> shared.framework ("Shared")
 | [docs/design.md](../design.md) | Original design note | Out of date: says KMP was rejected, and lists `activities/`, `fragments/`, `di/` layout of the Android-only app |
 | [KMP spec](../superpowers/specs/2026-12-31-kmp-design.md) | Multiplatform intent | Differs from code: ViewModels and screens are in `ui`, not `shared`; desktop sharing was a non-goal but exists |
 | [KMP plan 1](../superpowers/plans/2026-12-31-kmp-1-shared-foundation.md) | Steps that created `shared` | Historical |
-| `docs/screenshots/*.png` | README images | Binary, not reviewed |
+| `docs/screenshots/0.2/*.png` | README images | Binary, not reviewed |
 
 ## Design prototypes (`design/`)
 
